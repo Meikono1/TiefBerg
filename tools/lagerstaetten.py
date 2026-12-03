@@ -7,7 +7,7 @@ Quellen:
   lore/gesteinsraeume.yaml         Ketten, auf die Bedingungen verweisen können (chains)
   data/world/klimazonen.bin, koeppen.bin, gesteinsraeume.bin, gestein.bin, boeden.bin, bodenfeuchte.bin,
   fluesse.bin, fliessrichtung.bin
-  lore/Version 5 HM.png            Heightmap (Höhe, Gefälle)
+  lore/Version 8 HM.png            Heightmap (ebenen.HEIGHTMAP; Höhe, Gefälle)
 Ergebnis:
   data/world/lagerstaetten.bin     Ebenen-Datei: je Lagerstätte ein Layer 0–255 (255 = ergiebigste Stelle)
   lore/lagerstaetten.png           wichtige Lagerstätten farbig über dem Land

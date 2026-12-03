@@ -9,8 +9,9 @@ Quellen:
   data/world/gesteinsraeume.bin    Gesteinsräume (Becken, Eisschild)
   data/world/gestein.bin           Gesteinsanteile (tools/gestein.py)
   data/world/fluesse.bin           Hauptflüsse und Trockenflüsse (tools/fluesse.py)
+  data/world/fliessrichtung.bin    Fließrichtung, 10 = Wasser endet (Endsee, Endsenke; tools/fluesse.py)
   data/world/gezeiten.bin          Tidenhub des Meeres (tools/gezeiten.py)
-  lore/Version 5 HM.png            Heightmap 8192 × 4096 (Hangneigung, Senken)
+  lore/Version 8 HM.png            Heightmap 8192 × 4096 (ebenen.HEIGHTMAP; Hangneigung, Senken)
   lore/world/climate-data/soil_water_index, rainfall_annual   Bodenwasser und Regen (Lauf 2026-10-23)
   lore/world/all-layers/02-climate_zones-raw.png   Köppen-Klassen vor den Regeln (Angleich der Bodenfeuchte)
 Ergebnis:
@@ -48,7 +49,6 @@ SRC_SOILS = ROOT / "data" / "nature" / "boeden.yaml"
 SRC_MATERIALS = ROOT / "data" / "nature" / "materialien.yaml"
 SRC_KOEPPEN_TABLE = ROOT / "data" / "world" / "koeppen.yaml"
 SRC_ROOM_TABLE = ROOT / "data" / "world" / "gesteinsraeume.yaml"
-SRC_HEIGHT = ROOT / "lore" / "Version 5 HM.png"
 OUT_NAME = "boeden.bin"
 OUT_MAGIC = b"TBBO"
 OUT_MAIN_IMAGE = ROOT / "lore" / "hauptboden.png"
@@ -56,11 +56,9 @@ OUT_MOISTURE_IMAGE = ROOT / "lore" / "bodenfeuchte.png"
 CATEGORY = "boeden"
 MAIN_LAYER = "hauptboden"
 
-HEIGHT_SCALE_M = 8849.0       # welt_konfiguration.md Abschnitt 4, Export
 # Annahmen (welt_konfiguration.md Abschnitt 11, O - Vorschlag, nach dem ersten Bild abgestimmt):
 CONDITION_SHARE = 0.25        # KALK bzw. SAND: Gesteinsanteil ab diesem Wert
 BASIN_MIN_DEPTH_M = 10.0      # SENKE: Zelle liegt so tief unter dem Überlauf ihrer Senke
-FILL_MAX_ITERATIONS = 5000
 BASIN_SALT_SHARE = 0.5        # Salzboden in Senken der Trockenklimate
 # Flussauen je Flussklasse: (Anteil der Flusszelle, Breite des Streifens in km). Breiter als der UFER-Streifen der
 # Pflanzen, damit die großen Flüsse fruchtbare Täler bekommen (O - Vorschlag).
@@ -164,10 +162,9 @@ def read_rock_share_ids():
 
 
 def read_terrain(width, height):
-    """Höhe (Mittel) und Hangneigung (mittleres Gefälle der Heightmap-Pixel, m/m) auf dem Zielraster."""
-    if not SRC_HEIGHT.is_file():
-        raise FileNotFoundError(f"Quelle fehlt: {SRC_HEIGHT}")
-    raw = np.array(Image.open(SRC_HEIGHT)).astype(np.float32) / 65535.0 * HEIGHT_SCALE_M
+    """Höhe (Mittel) und Hangneigung (mittleres Gefälle der Heightmap-Pixel, m/m) auf dem Zielraster. Gerechnet auf der
+    Oberfläche: Meer und Binnengewässer auf Meereshöhe zählen als Wasserspiegel (0 m), der Meeresboden geht nicht ein."""
+    raw = ebenen.surface_m(ebenen.read_heightmap())
     rows, cols = raw.shape
     pixel_m = ebenen.PLANET_RADIUS_KM * 1000.0 * np.pi / rows
     lat = np.radians(90.0 - (np.arange(rows) + 0.5) * 180.0 / rows)
@@ -178,23 +175,6 @@ def read_terrain(width, height):
     slope = np.hypot(grad_y, grad_x).astype(np.float32)
     resize = lambda values: np.array(Image.fromarray(values, mode="F").resize((width, height), Image.BOX))
     return resize(raw), resize(slope)
-
-
-def fill_depth(elevation, ocean):
-    """Tiefe unter dem Überlauf der eigenen Senke (Füllen von der Küste her, morphologische Rekonstruktion)."""
-    pad = 1
-    level = np.where(ocean, elevation, np.inf)
-    for iteration in range(FILL_MAX_ITERATIONS):
-        wrapped = np.concatenate([level[:, -pad:], level, level[:, :pad]], axis=1)
-        lowest = ndimage.grey_erosion(wrapped, size=(3, 3), mode="nearest")[:, pad:-pad]
-        updated = np.where(ocean, elevation, np.maximum(elevation, np.minimum(level, lowest)))
-        if np.array_equal(updated, level):
-            log.info("Senken gefüllt nach %d Durchläufen", iteration + 1)
-            break
-        level = updated
-    else:
-        raise RuntimeError(f"Senken nach {FILL_MAX_ITERATIONS} Durchläufen nicht gefüllt")
-    return np.where(np.isfinite(level), level - elevation, 0.0)
 
 
 def set_share(shares, soil, weight, where=None):
@@ -285,11 +265,15 @@ def other_overrides(shares, data, grids, moisture):
              land, area)
     log_rule("Feuchtgebiet kühl", water["wetland_cold"],
              set_share(shares, water["wetland_cold"], moisture["wetland"], land & cold), land, area)
-    # O - Enden von Trockenflüssen (welt_konfiguration.md Abschnitt 11): alle Senken laufen über, bis Endseen
-    # entschieden sind, kommt Salzboden im Landesinneren nur aus den gefüllten Senken der Trockenklimate.
-    basin_salt = land & grids.basin & np.isin(grids.koeppen_codes, water["salt_koeppen"])
-    log_rule("Senke trocken", water["basin_salt"], set_share(shares, water["basin_salt"], BASIN_SALT_SHARE, basin_salt),
-             land, area)
+    # Salz sammelt sich, wo das Wasser nicht abfließt (welt_konfiguration.md Abschnitt 11, T-117): in Senken, deren
+    # Wasser in einem Endsee oder einer Endsenke endet, und am Ufer der Endseen, jeweils in Trockenklimaten.
+    salt_climate = land & np.isin(grids.koeppen_codes, water["salt_koeppen"])
+    basin_salt = salt_climate & grids.basin & grids.water_ends
+    log_rule("Endsenke trocken", water["basin_salt"],
+             set_share(shares, water["basin_salt"], BASIN_SALT_SHARE, basin_salt), land, area)
+    shore_salt = salt_climate & grids.end_shore & ~basin_salt
+    log_rule("Endsee-Ufer trocken", water["basin_salt"],
+             set_share(shares, water["basin_salt"], BASIN_SALT_SHARE, shore_salt), land, area)
     dry_river = land & (grids.rivers == bodenfeuchte.DRY_RIVER_CLASS)
     log_rule("Trockenfluss", water["dry_river"],
              set_share(shares, water["dry_river"], DRY_RIVER_SAND_SHARE, dry_river), land, area)
@@ -364,7 +348,9 @@ def load_grids():
         if rock not in rocks:
             raise ValueError(f"gestein.bin: Layer {rock!r} fehlt (zuerst tools/gestein.py ausführen)")
     elevation, slope = read_terrain(width, height)
-    depth = fill_depth(elevation, ocean)
+    depth = ebenen.fill_depth(elevation, ocean)
+    directions = ebenen.read_raster(fluesse.OUT_DIRECTION.name, fluesse.DIRECTION_MAGIC)
+    end_lake = lake & (directions == fluesse.DIRECTION_SINK)
     grids = SimpleNamespace(
         land=land, lake=lake, ocean=ocean, area=ebenen.cell_area_km2(height, width),
         cell_km=ebenen.KM_PER_DEG * 180.0 / height,
@@ -379,9 +365,13 @@ def load_grids():
         soil_water=fluesse.read_climate(fluesse.CLIMATE_DATA / "soil_water_index", width, height),
         rain=fluesse.read_climate(fluesse.CLIMATE_DATA / "rainfall_annual", width, height),
         tides=ebenen.read_raster("gezeiten.bin", b"TBGZ"),
+        water_ends=fluesse.drains_to_sink(directions),
+        end_shore=land & ndimage.maximum_filter(end_lake, size=3, mode=("nearest", "wrap")),
     )
-    log.info("Senken ab %.0f m Tiefe: %.2f %% der Landfläche", BASIN_MIN_DEPTH_M,
-             ebenen.coverage_percent(grids.basin, land, grids.area))
+    log.info("Senken ab %.0f m Tiefe: %.2f %% der Landfläche, davon %.2f %% mit Ende im Endsee oder in der Endsenke",
+             BASIN_MIN_DEPTH_M, ebenen.coverage_percent(grids.basin, land, grids.area),
+             ebenen.coverage_percent(grids.basin & grids.water_ends, land, grids.area))
+    log.info("Ufer der Endseen: %.2f %% der Landfläche", ebenen.coverage_percent(grids.end_shore, land, grids.area))
     return grids, koeppen_ids
 
 

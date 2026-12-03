@@ -1,12 +1,15 @@
 """Land und Meer im Raster des Spielfelds (T-081): sagt, ob ein gewähltes Feld Land oder Wasser ist.
 
 Regeln: lore/welt_konfiguration.md Abschnitt 8 (Spielfeld), Design-Referenz Abschnitt 4.
-Quelle:
-  lore/Version5 Meermaske.png      255 = Land, 0 = Meer, 8192 × 4096 (dieselbe Maske wie in tools/klimazonen.py)
+Quellen:
+  lore/Version 8 HM.png            Heightmap (ebenen.HEIGHTMAP): Wasser ist, was auf oder unter dem Meeresspiegel liegt
+  data/world/gewaesser.bin, .yaml  Seen über dem Meer mit Seespiegel (tools/fluesse.py, tools/seen.py)
 Ergebnis:
-  data/world/landmaske.bin         Ebenen-Datei mit einem Layer „land“ (255 = Land, 0 = Meer), 8192 × 4096
-  lore/landmaske.png               Land und Meer
-Binnengewässer kennt die Maske nicht; sie liegen nur im Raster der Klimazonen.
+  data/world/landmaske.bin         Ebenen-Datei mit einem Layer „land“ (255 = Land, 0 = Wasser), 8192 × 4096
+  lore/landmaske.png               Land und Wasser
+Ob Wasser Meer oder Binnengewässer ist, sagt das Raster der Klimazonen; die Maske unterscheidet nur Land und Wasser.
+Seen über dem Meer stehen im Raster der Weltdaten (2160 × 1080); in voller Auflösung ist Wasser, was in einer Seezelle
+oder bis eine Zelle daneben unter dem Seespiegel liegt und mit dem See zusammenhängt.
 
 Aufruf aus dem Projektordner:  python tools/landmaske.py
 Benötigt numpy, Pillow.
@@ -18,26 +21,47 @@ import time
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 import ebenen
+import seen
 
 log = logging.getLogger("landmaske")
 
-SRC_MASK = ebenen.ROOT / "lore" / "Version5 Meermaske.png"
 OUT_NAME = "landmaske.bin"
 OUT_MAGIC = b"TBLM"
 OUT_IMAGE = ebenen.ROOT / "lore" / "landmaske.png"
-WIDTH, HEIGHT = 8192, 4096
+WIDTH, HEIGHT = ebenen.HEIGHTMAP_SIZE
 LAND_COLOR = (95, 95, 95)
 
 
+def raised_lakes(meters):
+    """Wasser der Seen über dem Meer in voller Auflösung."""
+    width, height = ebenen.GRID_SIZE
+    lakes = ebenen.read_raster(seen.OUT_NAME, seen.MAGIC)
+    if lakes.shape != (height, width):
+        raise ValueError(f"{seen.OUT_NAME}: {lakes.shape[1]} × {lakes.shape[0]} statt {width} × {height}")
+    levels = seen.read_lake_levels()
+    table = np.zeros(256, np.float32)
+    for number, level in levels.items():
+        if level > 0.0:
+            table[number] = level
+    level = table[lakes]
+    core = np.array(Image.fromarray(level).resize((WIDTH, HEIGHT), Image.NEAREST))
+    reach = np.array(Image.fromarray(ndimage.maximum_filter(level, size=3, mode=("nearest", "wrap")))
+                     .resize((WIDTH, HEIGHT), Image.NEAREST))
+    candidates = (reach > 0.0) & (meters < reach)
+    labels, _ = ndimage.label(candidates)
+    keep = np.unique(labels[candidates & (core > 0.0)])
+    water = np.isin(labels, keep[keep > 0])
+    log.info("Seen über dem Meer: %d, %d Pixel Wasser", int((np.array(list(levels.values())) > 0.0).sum()),
+             int(water.sum()))
+    return water
+
+
 def build():
-    if not SRC_MASK.is_file():
-        raise FileNotFoundError(f"Quelle fehlt: {SRC_MASK}")
-    image = Image.open(SRC_MASK).convert("L")
-    if image.size != (WIDTH, HEIGHT):
-        raise ValueError(f"{SRC_MASK.name}: {image.size[0]} × {image.size[1]} statt {WIDTH} × {HEIGHT}")
-    land = np.array(image) > 127
+    meters = ebenen.read_heightmap()
+    land = (meters > 0.0) & ~raised_lakes(meters)
     area = ebenen.cell_area_km2(HEIGHT, WIDTH)
     log.info("Land: %.1f %% der Fläche (%.1f %% der Pixel)", float(area[land].sum() / area.sum() * 100.0),
              float(land.mean() * 100.0))

@@ -165,15 +165,17 @@ materials:
   - { id: oelschiefer, name_key: MATERIAL_OIL_SHALE, category: BRENNSTOFF, rarity: SELTEN, distribution: KLUMPIG, color: [60, 50, 45],
       rule: { kind: deposit, rooms: { BECKEN: 1.0 } } }
 
-  # 5.4 Salze. Salzseen und Salzpfannen über den Boden salzboden (Entscheidung 2026-10-24); kommen später Endseen dazu,
-  # ändert sich der Salzboden und die Salze ziehen mit. Steinsalz in allen Becken: Salzlager sind älter als das heutige
-  # Klima, über ihnen treten Solequellen aus. Meersalz an allen flachen Küsten außer den kalten (2026-10-25).
+  # 5.4 Salze. Salzseen und Salzpfannen über den Boden salzboden (Entscheidung 2026-10-24); der liegt seit T-117 in
+  # Senken, deren Wasser in einem Endsee oder einer Endsenke endet, und am Ufer der Endseen. Natron deshalb nicht mehr an
+  # jedem See im Trockenklima (Durchflussseen sind Süßwasser), nur über salzboden und an Grabenseen (2026-12-03).
+  # Steinsalz in allen Becken: Salzlager sind älter als das heutige Klima, über ihnen treten Solequellen aus. Meersalz an
+  # allen flachen Küsten außer den kalten (2026-10-25).
   - { id: steinsalz, name_key: MATERIAL_ROCK_SALT, category: SALZ, rarity: MITTEL, distribution: KLUMPIG, color: [240, 240, 240],
       rule: { kind: deposit, any_of: [{ rooms: { BECKEN: 1.0 } }, { soils: [salzboden] }] } }
   - { id: meersalz, name_key: MATERIAL_SEA_SALT, category: SALZ, rarity: MITTEL, distribution: FLAECHIG, color: [230, 240, 250],
       rule: { kind: deposit, coast_km: 30, flat: true, exclude_koeppen: [Dfc, Dfd, Dsc, Dsd, Dwc, Dwd, ET, EF] } }
   - { id: natron, name_key: MATERIAL_NATRON, category: SALZ, rarity: SELTEN, distribution: PUNKTUELL, color: [235, 225, 200],
-      rule: { kind: deposit, any_of: [{ soils: [salzboden] }, { lakes_km: 50, koeppen: [BWh, BWk, BSh, BSk] }, { rooms: { GRABEN: 1.0 }, lakes_km: 100 }] } }
+      rule: { kind: deposit, any_of: [{ soils: [salzboden] }, { rooms: { GRABEN: 1.0 }, lakes_km: 100 }] } }
   - { id: salpeter, name_key: MATERIAL_SALTPETER, category: SALZ, rarity: SELTEN, distribution: PUNKTUELL, color: [245, 235, 210],
       rule: { kind: deposit, any_of: [{ koeppen: [BWh, BWk] }, { source: kalkstein, min_source: 0.3, weight: 0.3 }] } }
   - { id: kalisalz, name_key: MATERIAL_POTASH, category: SALZ, rarity: SELTEN, distribution: ABGELEITET, color: [230, 150, 150],

@@ -89,7 +89,7 @@ overrides:
     wetland: gley                  # Feuchtgebietsanteil ...
     wetland_cold: moor             # ... in kühlen Klassen
     wetland_cold_koeppen: [Cfc, Dfb, Dfc, Dfd, Dsc, Dsd, Dwb, Dwc, Dwd, ET]
-    basin_salt: salzboden          # aufgefüllte Senken in den Klassen von salt_koeppen
+    basin_salt: salzboden          # Senken mit Ende im Endsee oder in der Endsenke und Ufer der Endseen, in salt_koeppen
     salt_koeppen: [BWh, BWk, BSh, BSk]
     dry_river: sandboden           # entlang von Trockenflüssen
   coast:
