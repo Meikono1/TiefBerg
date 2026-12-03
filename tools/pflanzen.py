@@ -11,7 +11,7 @@ Quellen:
   data/world/gesteinsraeume.bin    Eisschild
   data/world/boeden.bin            Bodenanteile (tools/boeden.py)
   data/world/bodenfeuchte.bin      Wasserkategorien (tools/boeden.py)
-  lore/Version 5 HM.png            Höhe und Hangneigung
+  lore/Version 8 HM.png            Höhe und Hangneigung (ebenen.HEIGHTMAP)
   lore/world/climate-data/temperature_coldest_month   kältester Monat (frostfrei)
 Ergebnis:
   data/world/pflanzen.bin          Ebenen-Datei: je Pflanze ein Layer (Linien je Region <id>_<region>),

@@ -35,7 +35,7 @@ public sealed class FieldValues
 
     public int Y { get; }
 
-    // Laut Meermaske; Binnengewässer kennt die Maske nicht
+    // Laut Landmaske (aus der Heightmap, Seen eingerechnet); ob Wasser Meer oder Binnengewässer ist, sagt die Klimazone
     public bool IsLand { get; }
 
     public IReadOnlyDictionary<string, byte> Categories { get; }

@@ -38,7 +38,10 @@ RIVER_BANDS = {1: (0.25, 10.0), 2: (0.40, 25.0), 3: (0.55, 50.0)}
 DRY_RIVER_CLASS = 4
 LAKE_SHORE_SHARE = 0.4        # UFER in Zellen direkt am Binnengewässer, klingt über LAKE_SHORE_KM ab
 LAKE_SHORE_KM = 30.0
-OASIS_SHARE = 0.4             # OASE an Trockenflüssen und an Flüssen in B-Klimaten, klingt über OASIS_KM ab
+# OASE an Trockenflüssen, an Flüssen in B-Klimaten und an Binnengewässern mit trockenem Ufer (T-116), klingt über
+# OASIS_KM ab. Am See zählt der Abstand ab der Uferzelle (wie UFER), sonst bekäme sie nur einen Rest. Endseen nicht
+# weiter: Sie versalzen, das Grün dort kommt von den Zuflüssen (Entscheidung 2026-12-03).
+OASIS_SHARE = 0.4
 OASIS_KM = 20.0
 COAST_SHARE = 0.4             # KUESTE in Zellen direkt am Meer, nach einer weiteren Zelle 0
 # GEZEITEN in Zellen direkt am Meer: Anteil = TIDAL_SHARE × Tidenhub-Faktor × Flachheit. Der Faktor steigt von
@@ -87,6 +90,27 @@ def tidal_zone(grids, perennial, coast_factor):
              ebenen.coverage_percent(coast & (tide_factor > 0), coast, grids.area),
              ebenen.coverage_percent(coast & (flat > 0), coast, grids.area))
     return np.where(grids.land, TIDAL_SHARE * coast_factor * tide_factor * flat, 0.0)
+
+
+def oasis_layer(grids, perennial):
+    """OASE-Anteil: an Trockenflüssen, ganzjährigen Flüssen in B-Klimaten und Binnengewässern mit trockenem Ufer."""
+    arid = grids.land & np.isin(grids.koeppen_codes, list(ARID_KOEPPEN))
+    oasis = np.zeros(grids.land.shape)
+    river_source = (grids.rivers == DRY_RIVER_CLASS) | (perennial & arid)
+    if river_source.any():
+        oasis = OASIS_SHARE * np.clip(1.0 - ebenen.wrapped_distance_km(river_source) / OASIS_KM, 0.0, 1.0)
+    else:
+        log.warning("Keine Trockenflüsse und keine Flüsse in Trockenklimaten: OASE nur an Seen")
+    arid_shore = ndimage.maximum_filter(arid, size=3, mode=("nearest", "wrap"))
+    lake_source = grids.lake & arid_shore
+    if lake_source.any():
+        lake_distance = ebenen.wrapped_distance_km(lake_source) - grids.cell_km
+        oasis = np.maximum(oasis, OASIS_SHARE * np.clip(1.0 - lake_distance / OASIS_KM, 0.0, 1.0))
+    else:
+        log.warning("Keine Binnengewässer mit trockenem Ufer: keine OASE an Seen")
+    log.info("OASE-Quellen: %d Flusszellen, %d Seezellen mit trockenem Ufer", int(river_source.sum()),
+             int(lake_source.sum()))
+    return oasis
 
 
 def align_to_classes(moisture, final_codes, original_codes, land):
@@ -139,10 +163,7 @@ def build(grids):
 
     rivers_band = river_band(grids.rivers)
     lake_shore = LAKE_SHORE_SHARE * np.clip(1.0 - (lake_distance - cell_km) / LAKE_SHORE_KM, 0.0, 1.0)
-    arid = np.isin(grids.koeppen_codes, list(ARID_KOEPPEN))
-    oasis_source = (grids.rivers == DRY_RIVER_CLASS) | (perennial & arid)
-    oasis = OASIS_SHARE * np.clip(1.0 - ebenen.wrapped_distance_km(oasis_source) / OASIS_KM, 0.0, 1.0) \
-        if oasis_source.any() else np.zeros(land.shape)
+    oasis = oasis_layer(grids, perennial)
     coast_factor = np.clip(1.0 - (ebenen.wrapped_distance_km(ocean) - cell_km) / cell_km, 0.0, 1.0)
     places = {
         "UFER": np.where(land, np.maximum(rivers_band, lake_shore), 0.0),

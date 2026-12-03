@@ -3,9 +3,10 @@
 Regeln und Zonen-IDs: lore/welt_konfiguration.md, Abschnitt 5; Köppen-Raster: Abschnitt 8.
 Quellen (alle aus demselben Lauf des World Climate Lab bzw. dessen Eingaben):
   lore/world/all-layers/02-climate_zones-raw.png  Köppen-Klassen als Legendenfarben, 8192 x 4096 (Lauf 2026-10-10)
-  lore/Version 5 HM.png          Heightmap, 16 Bit, 8192 x 4096 (Eingabe des Laufs)
-  lore/Version5 Meermaske.png    255 = Land, 0 = Meer, 8192 x 4096 (Eingabe des Laufs)
+  lore/Version 8 HM.png          Heightmap, 16 Bit, 8192 x 4096 (ebenen.HEIGHTMAP), nur für Regel 3 (Hochgebirge)
+  data/world/gewaesser.bin       Land, Ozean und Binnengewässer (tools/fluesse.py, T-111); die Küste kommt aus der Heightmap
   lore/world/climate-data/climate_classes.json   Nummern der Köppen- und Meeresklassen (gleich in allen Läufen)
+  lore/world/climate-data/*_month_*   Monatswerte (Lauf 2026-10-23), nur für Regel 8 (tools/koeppen_monate.py)
 Ergebnis:
   data/world/klimazonen.bin      Kopf + ein Byte Zonen-ID je Pixel (Format siehe write_raster)
   data/world/klimazonen.yaml     Zonentabelle (ID, Namensschlüssel, Farbe)
@@ -27,12 +28,15 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
+import ebenen
+import koeppen_monate
+import seen
+from ebenen import label_wrapped, lat_of_rows, lon_of_cols
+
 log = logging.getLogger("klimazonen")
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_CLIMATE = ROOT / "lore" / "world" / "all-layers" / "02-climate_zones-raw.png"
-SRC_HEIGHT = ROOT / "lore" / "Version 5 HM.png"
-SRC_MASK = ROOT / "lore" / "Version5 Meermaske.png"
 SRC_CLASSES = ROOT / "lore" / "world" / "climate-data" / "climate_classes.json"
 OUT_DIR = ROOT / "data" / "world"
 OUT_RASTER = OUT_DIR / "klimazonen.bin"
@@ -42,14 +46,12 @@ OUT_KOEPPEN_TABLE = OUT_DIR / "koeppen.yaml"
 OUT_ZONES_IMAGE = ROOT / "lore" / "klimazonen.png"
 OUT_KOEPPEN_IMAGE = ROOT / "lore" / "koeppen.png"
 
-WIDTH, HEIGHT = 2160, 1080
+WIDTH, HEIGHT = ebenen.GRID_SIZE
 MAGIC = b"TBKZ"
 KOEPPEN_MAGIC = b"TBKP"
 FORMAT_VERSION = 1
 KOEPPEN_SYSTEMS = {"Koppen-Geiger", "Water"}
 
-# Heightmap-Grauwert = Höhe / 8849 m (welt_konfiguration.md Abschnitt 4, Export).
-PEAK_HEIGHT_M = 8849.0
 HIGH_MOUNTAIN_M = 2500.0
 
 # Legendenfarben des Bildes (aus 02-climate_zones-framed.png ausgelesen, exakt gleich den Rohfarben)
@@ -102,20 +104,16 @@ SOUTH_CHAIN_BANDS = (24.5, 17.5)
 SOUTH_CHAIN_JITTER_DEG = 1.5
 SOUTH_CHAIN_JITTER_SIGMA = 12.0  # Strukturgröße in px
 SOUTH_CHAIN_NOISE_SEED = 1
+# Regel 8 (Regenwald Ost): Gebiet, in dem die Klassen aus den Monatswerten kommen; Grenzen wie bei der Südkette
+# um geglättetes Rauschen verschoben (O - Vorschlag), eigener Startwert
+RAINFOREST_EAST = (20.0, 95.0, -18.0, 12.0)  # Länge von, bis; Breite von, bis
+RAINFOREST_EAST_NOISE_SEED = 2
 ICE_SHEET = (-52.0, -15.0, 58.0, 86.0)  # Länge von, bis; Breite von, bis
 MODE_FILTER_SIZE = 5
 SMALL_AREA_PX = 40
 SEA_SIGMA = (3.0, 5.0)  # (Breite, Länge) in px. Annahme: „Gauß 3 × 5 px“ = Sigma je Achse
 REEF_MAX_LAT = 28.0
 REEF_MAX_DIST_PX = 10
-
-
-def lat_of_rows(height):
-    return 90.0 - (np.arange(height) + 0.5) * 180.0 / height
-
-
-def lon_of_cols(width):
-    return -180.0 + (np.arange(width) + 0.5) * 360.0 / width
 
 
 def to_pixel(lon, lat):
@@ -127,27 +125,6 @@ def ice_sheet_mask():
     lon = lon_of_cols(WIDTH)[None, :]
     lat = lat_of_rows(HEIGHT)[:, None]
     return (lon >= lon_from) & (lon <= lon_to) & (lat >= lat_from) & (lat <= lat_to)
-
-
-def label_wrapped(mask):
-    """Zusammenhangskomponenten (4er-Nachbarschaft), die über die Datumsgrenze hinweg verbunden sind."""
-    labels, count = ndimage.label(mask)
-    parent = np.arange(count + 1)
-
-    def find(i):
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    left, right = labels[:, 0], labels[:, -1]
-    for a, b in zip(left[(left > 0) & (right > 0)], right[(left > 0) & (right > 0)]):
-        ra, rb = find(a), find(b)
-        if ra != rb:
-            parent[max(ra, rb)] = min(ra, rb)
-    roots = np.array([find(i) for i in range(count + 1)])
-    _, compact = np.unique(roots, return_inverse=True)
-    return compact.reshape(-1)[labels], int(compact.max())
 
 
 def wrapped_distance(mask_from):
@@ -166,18 +143,16 @@ def fill_from_nearest(values, valid):
 
 
 def load_sources():
-    for path in (SRC_CLIMATE, SRC_HEIGHT, SRC_MASK):
-        if not path.is_file():
-            raise FileNotFoundError(f"Quelle fehlt: {path}")
+    """Klimabild, mittlere Oberflächenhöhe je Zelle (Wasser = 0 m) sowie Land und Binnengewässer aus gewaesser.bin."""
+    if not SRC_CLIMATE.is_file():
+        raise FileNotFoundError(f"Quelle fehlt: {SRC_CLIMATE}")
     climate = Image.open(SRC_CLIMATE).convert("RGB").resize((WIDTH, HEIGHT), Image.NEAREST)
-    height_raw = np.array(Image.open(SRC_HEIGHT)).astype(np.float32)
-    if height_raw.max() <= 0:
-        raise ValueError("Heightmap ist leer")
-    # Mittelwert je Zielpixel statt Stichprobe, damit Gipfel nicht zufällig ausfallen oder hinzukommen
-    height = np.array(Image.fromarray(height_raw / 65535.0 * PEAK_HEIGHT_M, mode="F").resize((WIDTH, HEIGHT), Image.BOX))
-    land = np.array(Image.open(SRC_MASK).convert("L").resize((WIDTH, HEIGHT), Image.NEAREST)) > 127
-    log.info("Quellen geladen: Klima %s, höchster Punkt %.0f m, Land %.1f %%", SRC_CLIMATE.name, height_raw.max() / 65535.0 * PEAK_HEIGHT_M, land.mean() * 100)
-    return np.array(climate), height, land
+    height = ebenen.to_grid(ebenen.surface_m(ebenen.read_heightmap()), WIDTH, HEIGHT)
+    ocean, lakes = seen.read_water(WIDTH, HEIGHT)
+    land = ~ocean & ~lakes
+    log.info("Quellen geladen: Klima %s, höchste Zelle %.0f m, Land %.1f %%, Binnengewässer %d Zellen",
+             SRC_CLIMATE.name, height.max(), land.mean() * 100, int(lakes.sum()))
+    return np.array(climate), height, land, lakes
 
 
 def load_class_numbers():
@@ -220,7 +195,7 @@ def classify(climate_rgb, numbers):
 
 
 def align_to_mask(zones, koeppen, land):
-    """Küste der Meermaske gilt: Landpixel mit Meeresfarbe bekommen die nächste Landzone und umgekehrt.
+    """Küste aus gewaesser.bin gilt: Landpixel mit Meeresfarbe bekommen die nächste Landzone und umgekehrt.
     Die Köppen-Klasse kommt vom selben Pixel wie die Zone."""
     is_land_zone = np.isin(zones, LAND_ZONES)
     wrong_land = land & ~is_land_zone
@@ -251,7 +226,7 @@ def south_chain(zones, koeppen, land, numbers):
     if seed_label == 0:
         raise ValueError(f"Startpunkt der Südkette {SOUTH_CHAIN_SEED} liegt nicht an Land")
     lat = np.broadcast_to(lat_of_rows(HEIGHT)[:, None], zones.shape)
-    edge_outer, edge_mid, edge_inner = south_chain_edges(zones.shape)
+    edge_outer, edge_mid, edge_inner = jittered_edges(zones.shape, 3, SOUTH_CHAIN_NOISE_SEED)
     area = (labels == seed_label) & (lat < SOUTH_CHAIN_MAX_LAT + edge_outer) & np.isin(zones, [3, 4])
     greener = np.where(lat > SOUTH_CHAIN_BANDS[0] + edge_mid, 6,
                        np.where(lat >= SOUTH_CHAIN_BANDS[1] + edge_inner, 5, 2)).astype(np.uint8)
@@ -264,11 +239,27 @@ def south_chain(zones, koeppen, land, numbers):
     return zones, koeppen
 
 
-def south_chain_edges(shape):
-    """Verschiebung der drei Grenzen in Grad: geglättetes Rauschen, auf ± SOUTH_CHAIN_JITTER_DEG begrenzt."""
-    rng = np.random.default_rng(SOUTH_CHAIN_NOISE_SEED)
+def rainforest_east(zones, koeppen, land, numbers):
+    """Regel 8: Regenwald Ost. Im Gebiet kommen Köppen-Klasse und Zone aus den Monatswerten statt aus dem Zonenbild."""
+    lon_from, lon_to, lat_from, lat_to = RAINFOREST_EAST
+    lon = np.broadcast_to(lon_of_cols(WIDTH)[None, :], zones.shape)
+    lat = np.broadcast_to(lat_of_rows(HEIGHT)[:, None], zones.shape)
+    west, east, south, north = jittered_edges(zones.shape, 4, RAINFOREST_EAST_NOISE_SEED)
+    area = land & (lon >= lon_from + west) & (lon <= lon_to + east) & (lat >= lat_from + south) & (lat <= lat_to + north)
+    classes = koeppen_monate.classes_on_grid(numbers, WIDTH, HEIGHT)
+    new_zones = zone_of_class(numbers)[classes]
+    if not np.isin(new_zones[area], LAND_ZONES).all():
+        raise ValueError("Regel 8: Monatswerte ergeben im Gebiet eine Klasse ohne Landzone")
+    log.info("Regel 8 (Regenwald Ost): %d Pixel im Gebiet, Klasse geändert %d, Zone geändert %d",
+             area.sum(), (area & (classes != koeppen)).sum(), (area & (new_zones != zones)).sum())
+    return np.where(area, new_zones, zones).astype(np.uint8), np.where(area, classes, koeppen).astype(np.uint8)
+
+
+def jittered_edges(shape, count, seed):
+    """Verschiebung von Grenzen in Grad, je Grenze ein Feld: geglättetes Rauschen, auf ± SOUTH_CHAIN_JITTER_DEG begrenzt."""
+    rng = np.random.default_rng(seed)
     edges = []
-    for _ in range(3):
+    for _ in range(count):
         noise = ndimage.gaussian_filter(rng.standard_normal(shape), SOUTH_CHAIN_JITTER_SIGMA, mode=("nearest", "wrap"))
         noise /= max(noise.std(), 1e-9)
         edges.append(np.clip(noise / 2.0, -1.0, 1.0) * SOUTH_CHAIN_JITTER_DEG)
@@ -336,17 +327,6 @@ def dissolve_small_areas(zones, land, ice_sheet):
     return zones
 
 
-def inland_water(land):
-    """Meerflächen ohne Verbindung zum Ozean (größte Meeresfläche) sind Binnengewässer."""
-    labels, count = label_wrapped(~land)
-    sizes = np.bincount(labels.ravel())
-    sizes[0] = 0
-    ocean = sizes.argmax()
-    lakes = ~land & (labels != ocean)
-    log.info("Binnengewässer: %d Flächen, %d Pixel (Ozean %d Pixel)", count - 1, lakes.sum(), sizes[ocean])
-    return lakes
-
-
 def smooth_sea(zones, land):
     """Regel 5: Meereszonen als Ordinalwerte glätten (nur über Meer gewichtet)."""
     sea = ~land
@@ -371,9 +351,10 @@ def reefs(zones, land):
 
 
 def build(numbers):
-    climate, height, land = load_sources()
+    climate, height, land, lakes = load_sources()
     ice_sheet = ice_sheet_mask()
     zones, koeppen = align_to_mask(*classify(climate, numbers), land)
+    zones, koeppen = rainforest_east(zones, koeppen, land, numbers)
     zones = mode_filter_land(zones, land, LAND_ZONES, "Zonen")
     land_classes = sorted({numbers[code] for zone_id, _, codes, _ in ZONES if zone_id in LAND_ZONES for code in codes})
     koeppen = mode_filter_land(koeppen, land, land_classes, "Köppen")
@@ -382,7 +363,7 @@ def build(numbers):
     zones = dissolve_small_areas(zones, land, ice_sheet)
     zones = smooth_sea(zones, land)
     zones = reefs(zones, land)
-    zones[inland_water(land)] = 25
+    zones[lakes] = 25
     return zones, reconcile_koeppen(koeppen, zones, numbers)
 
 

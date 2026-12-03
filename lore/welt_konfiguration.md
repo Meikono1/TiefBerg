@@ -39,10 +39,40 @@ Abgeleitet: O₂-Partialdruck 0,29 bar (Erde 0,21), Siedepunkt Wasser ≈ 107 °
 
 ### Topografie
 
+Bis Lauf 2026-10-23 (alle heutigen Daten in `lore/world/`):
+
 1. „Topografie laden“ → `heightmap_16bit.png`
 2. Importierte Gipfelhöhe: **leer lassen (AUTO, 8,85 km)**
 3. „Maske hochladen“ → `meeresmaske.png` (Eigene Maske: AN, nicht invertieren)
 4. Simulation zurücksetzen und bis „Klima eingefroren“ laufen lassen (ca. 30 Sim-Jahre)
+
+Ab T-109 (Form-Editor, Meeresboden in der Heightmap):
+
+1. Heightmap laden (Abschnitt 4: Meeresboden aus Version 6, Relief aus der Absichtskarte): `lore/Version 8 HM.png` (Quellsee des Wüstenstroms als Hochbecken, Lauf eingeschnitten). `Version 7 HM.png` ist der Stand davor (Runde 4, See auf Meereshöhe) und dient nur dem Vergleich
+2. Meeresspiegel **0,3**, Gipfelhöhe **8,85 km über dem Meeresspiegel**
+3. Keine eigene Maske mehr: Land ist, was über 0,3 liegt
+4. Karte im Editor nacharbeiten; die bearbeitete Fassung ist danach die Quelle aller Werkzeuge (T-110)
+
+### Simulatorläufe Dezember 2026
+
+Nach Updates rechnet der Simulator mit einem Sonnensystem und berücksichtigt die Achsneigung deutlich stärker. Testläufe:
+
+| # | Heightmap | Achse | Rotation | Umlauf | Druck | O₂ | Stand | Ergebnis |
+|---|---|---|---|---|---|---|---|---|
+| 1 | V8 | 26° | 20 h | 365,26 d | 1,2 bar | 24 % | 43 % | Süden auffällig warm |
+| 2 | V5 (Meer auf Höhe 0) | 26° | 20 h | 365,26 d | 1,2 bar | 24 % | abgebrochen | schwingt nicht ein, Meer praktisch ohne Tiefe |
+| 3 | V6 | 26° | 20 h | 365,26 d | 1,0 bar | 24 % | 25 % | große Wüsten, trockene Westküsten, kaum Regenwald |
+| 4 | V6 | 23,4° | 24 h | 365,26 d | 1,0 bar | Erde | fertig | Erdwerte; Regenwald nur fleckig, Wüsten bleiben |
+| 5 | V8 | 23,4° | 24 h | 365,26 d | 1,0 bar | Erde | 40 % | ähnlich wie 4, Gebirge im Norden des Ostkontinents kälter |
+| 6 | V7 | 23,4° | 24 h | 365,26 d | 1,0 bar | Erde | abgebrochen bei 95 % | nach einem Hotfix; Welt stark abgekühlt, nicht verwertbar |
+| 7 | V7 | wie 6, CO₂ 0,042 % | | | | | abgebrochen bei 20 % | nicht verwertbar |
+
+Befunde:
+- 1,2 bar schwingt im neuen Simulator nicht ein.
+- Unter den neuen Rechenregeln entsteht der große Regenwald im Ostkontinent nicht mehr; der Quellsee auf Meereshöhe erzeugt nur Regenwald in seiner Nähe.
+- Das Simulatorjahr (365,26 Erdtage) weicht vom Spielkalender ab (276 Tage à 20 h = 230 Erdtage, Abschnitt Zeit der Design-Referenz). Entschieden: Der Kalender bleibt; Monatswerte des Simulators gelten je Spielmonat.
+
+Entscheidung 2026-12-03: Der neue Simulator wird vorerst nicht verwendet. Die alten Klimadaten (Abschnitte 5 und 6) bleiben Quelle; die Werkzeuge rechnen auf `Version 8 HM.png` (T-111). Die Klimazonen bleiben ohne Höhenkorrektur: Sie sind gestaltetes Klima, und eine Neuberechnung mit den Höhen von V8 brachte zu viel Wüste und Hitze. Einzige Ausnahme ist Regel 8 in Abschnitt 5 (Regenwald Ost). Ein neuer Lauf erst, wenn der Simulator wieder zuverlässig einschwingt (T-110).
 
 ---
 
@@ -173,11 +203,99 @@ Format: **Name: Polylinie (Länge, Breite) – Gipfelhöhe – Breite**
 - 16 Bit, 8192 × 4096 (bikubisch hochskaliert), Maske aus Score > 0, Inseln < 12 px entfernt
 - **Statistik:** Median ≈ 370 m, Mittel ≈ 640 m, 90 % unter ≈ 1500 m, 99 % unter ≈ 4700 m
 
+### Meeresboden (Export Version 6, T-109)
+
+Version 5 kennt kein Meer unter 0: Jedes Meer ist ein flacher Boden auf Höhe 0. Version 6 legt den Meeresspiegel auf Grauwert 0,3 und erzeugt darunter einen Boden. Sie ist eine Ausgangskarte für den Form-Editor der Klimasimulation; Gräben, Rücken und Feinheiten entstehen dort von Hand. Die Formeln oben beschreiben danach nur noch die Herkunft der Karte, nicht die bearbeitete Fassung.
+
+**Umsetzung:** `tools/hoehenmodell_meer.py` liest `Version 5 HM.png` und `Version5 Meermaske.png` und schreibt `lore/Version 6 HM.png` (16 Bit, 8192 × 4096) sowie die Vorschau `lore/hoehenmodell_meer.png`.
+
+- **Skala:** Grauwert 0,3 = Meeresspiegel, 1,0 = 8849 m über dem Meer. Eine Einheit sind 12 641 m, darüber und darunter gleich; eine 16-Bit-Stufe 0,19 m. Größte mögliche Tiefe 3792 m (Grauwert 0).
+- **Land:** `0,3 + 0,7 · alt`. Die Höhen über dem Meer bleiben unverändert, niedrigstes Land 35 m. Die Küste ist exakt die der Meermaske.
+- **Ozean** (der mit dem größten Wasserkörper verbundene Teil, über die Datumsgrenze hinweg): Tiefe aus dem Küstenabstand in km (Pixelhöhe als Maß, in hohen Breiten wirkt der Schelf in Ost-West-Richtung daher etwas schmaler).
+  - Schelf: von 10 m an der Küste bis 140 m an der Kante, `Tiefe = 10 + 130 · (d / Schelf)^0,8`.
+  - Kontinentalhang: Smoothstep von der Schelfkante bis zur Tiefseeebene.
+  - Tiefseeebene: 3150 m ± 300 m (Rauschen, Strukturen um 600 km), dazu ± 90 m kleinräumig. Tiefster erzeugter Punkt 3650 m; der Rest bis 3792 m bleibt für Gräben im Editor.
+  - Gebirgsküsten: Die mittlere Landhöhe der Umgebung (Glättung rund 200 km) verengt Schelf und Hang, Smoothstep zwischen 200 m und 1200 m: Schelf 120 → 25 km, Hang 140 → 60 km. Die Schelfbreite schwankt zusätzlich um ± 35 % (Rauschen).
+- **Binnengewässer** (nicht mit dem Ozean verbunden): Tiefe 10 m + 2,5 m je km Uferabstand, höchstens 250 m. Sie liegen damit alle auf Meereshöhe.
+- **Ergebnis:** Ozean Median 3094 m, Schelf (bis 140 m) 6,6 % der Ozeanpixel; Binnengewässer Median 130 m.
+- O - Vorschlag: Alle Zahlen dieses Abschnitts sind Startwerte für die Bearbeitung im Editor, nicht entschieden.
+
+### Relief-Absichtskarte (T-112)
+
+Das heutige Relief wirkt gezeichnet: Ketten als gleichmäßige Bänder, Flachland ohne Gliederung. Statt es von Hand fein zu malen, legt eine grobe Absichtskarte fest, welche Landform wohin gehört; das Reliefwerkzeug (T-113) baut daraus Grundform und Erosion. Lage und Umriss der Welt bleiben dabei, wie sie sind.
+
+**Klassen** (Farben exakt so malen, RGB):
+
+| Klasse | Farbe | Landform |
+|---|---|---|
+| Tiefland | 140, 200, 100 | weit und fast eben, Schwemmebenen |
+| Hügelland | 200, 210, 90 | sanft gewellt |
+| Becken | 90, 190, 180 | tiefer als das Umland, Flüsse laufen hinein, Salzseen möglich |
+| Tafelland | 230, 150, 60 | hoch und flach, steile Ränder |
+| Altgebirge | 150, 100, 60 | abgetragen und rund |
+| Hochgebirge | 200, 50, 50 | junge, verzweigte Kämme mit Tälern und Pässen |
+| Eisschild | 255, 255, 255 | Eiskuppel |
+| Meer | 30, 40, 60 | nur zur Orientierung; Land und Meer kommen aus der Heightmap |
+
+**Vorlage:** `tools/relief_vorlage.py` schreibt `lore/relief_absicht_vorlage.png` (4096 × 2048), vorausgefüllt aus `Version 5 HM.png` und den Gesteinsräumen (Abschnitt 9). Annahmen (O - Vorschlag), in dieser Reihenfolge, spätere überschreiben frühere:
+
+- Tiefland unter 300 m, sonst Hügelland.
+- Becken: Gesteinsraum GRABEN; Gesteinsraum BECKEN mindestens 150 km von der Küste und 50 m unter dem weiten Umland (Glättung rund 3°); sonst geschlossene Senken ohne Abfluss ab 20 m Tiefe (auf einem Viertel der Auflösung gesucht).
+- Tafelland: ab 600 m und ruhig (Standardabweichung der Umgebung, rund 0,35°, unter 120 m).
+- Altgebirge: Gesteinsraum ALTGEBIRGE ab 700 m, anderswo ab 1000 m bei unruhigem Gelände.
+- Hochgebirge: junge Gesteinsräume (KOLLISION, OPHIOLITH, KUESTENBOGEN, INSELBOGEN, HOTSPOT) ab 1800 m, überall ab 3000 m.
+- Eisschild: Gesteinsraum EISSCHILD. Danach Mehrheitsfilter über 5 Pixel gegen Sprenkel.
+- Ergebnis (Anteil der Landfläche): Tiefland 37 %, Hügelland 35 %, Becken 8 %, Tafelland 4 %, Altgebirge 9 %, Hochgebirge 6 %, Eisschild 1 %.
+
+**Nachmalen:** Der Entwickler malt auf der Vorlage nach und speichert als `lore/relief_absicht.png` (PNG, nie JPG). Das Werkzeug schreibt diese Datei nie. Abweichende Farben ordnet das Reliefwerkzeug der nächsten Klasse zu und meldet sie. An Küsten muss nicht genau gemalt werden. Ein Pass ist eine Lücke in einer anderen Klasse quer durch eine Kette.
+
+**Sonderfarben** (Standardfarben des Malprogramms):
+
+| Merkmal | Farbe | Wirkung |
+|---|---|---|
+| Wahrzeichen-Berg | Lila 163, 73, 164 | Fleck in Größe des Bergfußes; dort entsteht der höchste Berg der Welt (8849 m), einzeln und steil. Es zählt nur der größte Fleck |
+| Durchgang | Schwarz 0, 0, 0 | Strich quer durch eine Kette; dort entsteht ein schmales, tiefes Tal (rund 50 km breit). Klippen und Engstellen darin sind Orte im Ortsgraph (T-096), kleiner als ein Pixel der Weltkarte |
+
+**Stand 2026-12-01:** Wahrzeichen-Berg in der Lücke der Zentralkette nahe dem Spielgebiet am Anfang; Grund in der Lore offen (O). Durchgänge sind bisher nur als Lücken gemalt. Im Nordwestland („England“) wurde Hochgebirge auf Altgebirge gesetzt: Hügelland mit rauen Höhenzügen statt einer Hochgebirgskette.
+
+### Relief aus der Absichtskarte (Export Version 8, T-113)
+
+**Umsetzung:** `tools/relief.py` (Bausteine in `tools/relief_werkzeuge.py`) liest `relief_absicht.png`, `Version 6 HM.png`, `data/world/koeppen.bin` und `lore/flussvorgaben.yaml` (Abschnitt 7) und schreibt `lore/Version 8 HM.png` (16 Bit, 8192 × 4096, Skala wie Version 6) sowie die Vorschau `lore/relief.png` (Schummerung). Meer, Meeresboden und Küste kommen unverändert aus Version 6; nur das Land wird neu gebaut. Ausnahme: Quellseen vorgegebener Flüsse werden Land (Senke, siehe Punkt 11). Version 7 ist derselbe Stand ohne Punkt 11 und wird nicht mehr erzeugt. Gerechnet wird auf 4096 × 2048 (9,8 km je Zelle), danach bikubisch auf volle Auflösung mit Feinstruktur: 30 % der örtlichen Unruhe (Standardabweichung der Höhe über rund 20 km), mindestens 6 m, auf dem Eisschild ein Zehntel davon. Ebenen und Hochflächen bleiben so glatt, Gebirge werden kleinteilig. Laufzeit rund 1,5 min.
+
+Annahmen (O - Vorschlag), Startwerte für die Abstimmung in Runden:
+
+1. **Eis:** Landzellen mit Köppen EF werden zusätzlich Eisschild, außer in Hoch- und Altgebirge (dort stammt EF von den alten Gipfelhöhen und bedeutet Gletscher, keine Eiskuppel). Ein Küstensaum von 120 km ± 50 km (Rauschen) bleibt eisfrei und wird Altgebirge (Küstengebirge); die Kuppel beginnt dahinter.
+2. **Grundhöhe je Klasse**, über rund 50 km weich ineinander übergehend: Tiefland 90 m, Hügelland 380 m, Becken 300 m, Altgebirge 650 m, Hochgebirge 900 m (niedrig, damit Täler zwischen Ketten tief liegen), Eisschild 400 m. Zur Küste hin fällt sie auf ein Viertel (± 0,15, Rauschen), über 250 km mal e^(± 0,7) (je Küste verschieden: steile und flache Küsten). Dazu Unruhe je Klasse (Tiefland ± 25 m, Hügelland ± 130 m, Gebirge ± 120–150 m, Eis ± 5 m).
+3. **Tafelland:** Hochfläche 1000 m ± 350 m (großräumig), Abbruchkante auf rund 20 km, ihr Verlauf um bis zu 60 km verzerrt. Jedes Plateau ist in eine zufällige Richtung gekippt: auf der hohen Seite die volle Stufe als Steilkante, auf der niedrigen nur 30 % davon (sanftes Auslaufen). Plateaus ab 400 Zellen bekommen ab 45 % des größten Randabstands eine zweite Stufe von 250 m. Vor der Steilkante (15–60 km) stehen vereinzelt Zeugenberge auf Höhe der Hochfläche.
+4. **Hochgebirge:** Kammhöhe aus den alten Gipfelhöhen der Umgebung (Version 6), begrenzt auf 4000–7000 m; entlang der Kette um bis zu 35 % abgesenkt (Sättel). Kämme aus verzerrtem Kammrauschen (verzweigte Grate), Profil `0,55 + 0,45 · Grat^0,6`, weicher Rand über rund 25 km (Vorgebirge).
+5. **Altgebirge:** Kammhöhe 950 m ± 350 m, rundere Grate (geglättet), Profil `0,25 + 0,75 · Grat`.
+6. **Eisschild:** Kuppel bis 3000 m über der Grundhöhe, erreicht nach rund 300 km vom Rand.
+7. **Erosion:** 40 Durchläufe Flusserosion (Stromleistung, `F = K · A^0,5 / Abstand`, Einzugsgebiet A in km²) mit Senkenfüllung vom Meer her und Hangabtrag (Diffusion 0,05). K je Klasse: Tiefland und Becken 0,02, Tafelland 0,025 (Flüsse zerschneiden die Ränder), Hügelland und Hochgebirge 0,03, Altgebirge 0,04, Eis 0. Geschlossene Senken füllen sich dabei bis zum Überlauf (Schwemmebenen, flache Talböden).
+8. **Becken:** nach der Erosion eine Mulde bis 250 m Tiefe, erreicht 150 km vom Rand.
+9. **Durchgänge:** Talboden 150 m über der Grundhöhe, halbe Breite rund 25 km.
+10. **Wahrzeichen-Berg:** nach der Erosion, als Massiv: Fußradius 2,0 × Fleckradius (heute rund 360 km); steiler Hauptgipfel `(1 − d/(0,55 · Fuß))^1,2`, dazu 6 gewundene, strahlenförmige Grate bis 80 % der Gipfelhöhe, die zum Fuß auslaufen, mit 20 % Gratrauschen (Nebengipfel). Spitze genau 8849 m, auf voller Auflösung neu gerechnet. Alle anderen Gipfel bleiben unter 7000 m (vor der Feinstruktur).
+
+11. **Flussvorgaben** (`tools/relief_fluesse.py`): Beginnt ein vorgegebener Lauf an einem Binnengewässer, läge dieses auf Meereshöhe und könnte nicht abfließen. Es wird deshalb zu einer Senke im Land: Seespiegel 350 m, Seeboden = Seespiegel minus Wassertiefe aus Version 6. Ein Rand steigt in 60 km auf 80 m über den Seespiegel, danach fällt das Hochland über 300 km auf das alte Gelände ab. Der Lauf wird als Tal eingeschnitten: Talboden am Abfluss 5 m unter dem Seespiegel, fällt gleichmäßig bis zur ersten Meereszelle und nie über eine schon tiefere Stelle davor; Boden rund 40 km breit, Hänge über weitere 40 km; keine Feinstruktur im Talboden. Ein Lauf beginnt am See, wenn sein erster Landpunkt höchstens 4 Zellen vom Ufer liegt.
+    - Wüstenstrom (2026-12-01): 1870 km bis zur Südbucht, vorher höchste Stelle 605 m (Hügelrücken nach rund 800 km), jetzt Durchbruchstal bis 451 m tief; Talboden 345 → 0 m, auf voller Auflösung keine Gegenanstiege über 2,5 m.
+    - O - Ob die Klimasimulation die Senke selbst zum See füllt, ist ungeprüft (T-110). In den Werkzeugen bleibt sie trocken (Prüfung 2026-12-03, berichtigt die Angabe aus T-111): Die Ringsenke (Boden rund 100 m, Rand rund 400 m) liegt in der Wüste und bekommt nur ihren eigenen Abfluss, den die Verdunstung aufzehrt. Der See auf 359 m, der für den Quellsee gehalten wurde, ist die Seenplatte im Regenwald (rund 5° S bis 5° N); er läuft nach Nordwesten ins Meer über (rund 13.300 m³/s), ein Rücken von rund 400 m trennt ihn vom Ring. Der Wüstenstrom führt deshalb nur Trockenfluss. Korrektur wäre möglich (Vorgabe nach Norden bis zur Seenplatte verlängern, Tal unter 359 m durch den Rücken einschneiden, Heightmap und Kette neu), vom Entwickler am 2026-12-03 nicht beauftragt.
+
+Ergebnis Runde 4 (2026-12-01, Arbeitsraster): 169 Plateaus, 22 mit zweiter Stufe. Tiefland Median 54 m, Hügelland 343 m, Becken 146 m, Tafelland 762 m, Altgebirge 723 m, Hochgebirge 2208 m (90 % unter 3612 m), Eisschild 1999 m; Land gesamt Median 210 m. Die Vorschau zeigt den Eisschild weiß.
+
+### Heightmap als Quelle der Weltdaten (T-111)
+
+`lore/Version 8 HM.png` ist die einzige Quelle für Höhe, Küste und Meerestiefe aller Werkzeuge in `tools/` (außer den Erzeugern der Heightmap selbst: `hoehenmodell_meer.py`, `relief_vorlage.py`, `relief.py`). Gelesen wird sie nur über `tools/ebenen.py` (`read_heightmap`): Höhe in m = (Grauwert − 0,3) · 12 641, Meer und Binnengewässer auf Meereshöhe sind negativ (Tiefe), Land positiv. Wasser ist, was auf oder unter 0 m liegt; Ozean ist die größte zusammenhängende Wasserfläche, der Rest sind Binnengewässer auf Meereshöhe. Die Meermaske (`Version5 Meermaske.png`) braucht nur noch `hoehenmodell_meer.py` für Version 6.
+
+Für Landregeln (Höhe je Zelle, Hangneigung, Senken für Böden und Gesteinsräume) gilt die Oberfläche: Wasser zählt als Spiegel auf 0 m, der Meeresboden geht nicht ein (`surface_m`). Die Seen über dem Meer stehen nicht in der Heightmap; sie entstehen aus der Wasserbilanz (Abschnitt 7, Seen). Die Klimadaten bleiben die alten (Lauf 2026-10-10 und 2026-10-23 auf Version 5, Abschnitt 1, Entscheidung 2026-12-03).
+
+- O - Meerestiefe als Wert des Spielfelds für Wasservölker (`FieldSampler`, Design-Referenz Abschnitt 4): braucht ein Raster mit mehr als einem Byte je Zelle (T-115).
+
+- O - Die Rauschfelder rechnen in Pixeln; zu den Polen hin werden Formen auf der Kugel in Ost-West-Richtung gestaucht (ab 60° Breite auf die Hälfte).
+
 ---
 
 ## 5. Vereinfachte Klimazonen
 
-**Quelle:** `02-climate_zones-raw.png`, auf 2160 × 1080 verkleinert (nächster Nachbar). Das Bild enthält nur Legendenfarben (aus `02-climate_zones-framed.png`), jede Farbe ist genau eine Köppen-Klasse; eine unbekannte Farbe bricht ab. Land wird über die Meeresmaske (`Version5 Meermaske.png`) bestimmt; Pixel, deren Farbe nicht zur Maske passt, bekommen die nächste passende Zone. Höhe aus `Version 5 HM.png`: Grauwert × 8849 m (Abschnitt 4, Export), Mittelwert je Zielpixel.
+**Quelle:** `02-climate_zones-raw.png`, auf 2160 × 1080 verkleinert (nächster Nachbar). Das Bild enthält nur Legendenfarben (aus `02-climate_zones-framed.png`), jede Farbe ist genau eine Köppen-Klasse; eine unbekannte Farbe bricht ab. Land, Ozean und Binnengewässer kommen aus `data/world/gewaesser.bin` (Abschnitt 7, Seen; Küste aus der Heightmap, Abschnitt 4); Pixel, deren Farbe nicht dazu passt, bekommen die nächste passende Zone. Höhe aus `Version 8 HM.png` (Abschnitt 4, Heightmap als Quelle), Oberfläche, Mittelwert je Zielpixel. `tools/fluesse.py` läuft deshalb vor `tools/klimazonen.py`.
 
 **Umsetzung:** `tools/klimazonen.py` erzeugt `data/world/klimazonen.bin` (Kennung `TBKZ`, uint32 Version, Breite, Höhe, dann ein Byte Zonen-ID je Pixel, Norden zuerst, ab 180° W) und `data/world/klimazonen.yaml` (Zonentabelle mit Namensschlüssel). Flächen werden in 4er-Nachbarschaft und über die Datumsgrenze hinweg verbunden.
 
@@ -215,11 +333,13 @@ Welche Ebene aus welchem Lauf stammt, steht in Abschnitt 6.
    - 17,5° bis 24,5° → Steppe (5)
    - < 17,5° → Savanne (2)
    - Die drei Grenzen (29°, 24,5°, 17,5°) laufen nicht als gerade Breitenlinie, sondern sind je um geglättetes Rauschen verschoben, höchstens ± 1,5° (O - Vorschlag, 2026-10-24; vorher harte Kante quer über die Halbinsel)
-3. **Hochgebirge:** Höhe ≥ 2500 m → 13, außer Eisschild (Länge −52° bis −15°, Breite 58° bis 86°)
+3. **Hochgebirge:** Höhe ≥ 2500 m → 13, außer Eisschild (Länge −52° bis −15°, Breite 58° bis 86°). Seit 2026-12-03 auf Version 8 (T-111): Die Gebirge dort sind schmale, gegliederte Grate und im Zellmittel viel niedriger als in Version 5 (Kern der Nordkette 2290 statt 6341 m). Hochgebirge schrumpft von 7,1 auf 1,8 Mio. km²; frei werden vor allem Kontinental, Tundra und gemäßigter Wald. Auch der Anteil der Pixel über 2500 m je Zelle ergibt dasselbe. Entschieden: 2500 m bleibt.
 4. **Kleinflächen < 40 px** auflösen (nicht 13; Zone 12 nur außerhalb des Eisschilds)
 5. **Meer:** Ordinalwerte (tropisch → gemäßigt → kalt → Packeis) geglättet (Gauß 3 × 5 px; umgesetzt als Sigma 3 px in der Breite, 5 px in der Länge, nur über Meer gewichtet)
 6. **Riff:** tropisches Meer oder gemäßigtes Meer mit |Breite| < 28°, höchstens 10 px (≈ 1,7°) vor der Küste
-7. **Binnengewässer:** Meerflächen ohne Verbindung zur größten Meeresfläche → 25
+7. **Binnengewässer:** alle Binnengewässer aus `gewaesser.bin` → 25 (auf Meereshöhe und Seen aus der Wasserbilanz)
+8. **Regenwald Ost** (T-114, entschieden 2026-12-03; angewendet vor Regel 1, damit der Modusfilter die Ränder glättet): Im Ostkontinent zwischen 20° und 95° O und 18° S bis 12° N kommen Köppen-Klasse und Zone aus den Monatswerten von Lauf 2026-10-23 (Abschnitt 6) statt aus dem Zonenbild. Der Regenwald reicht dort weiter nach Osten, der Wüstenblock östlich davon schrumpft zugunsten von Savanne und Steppe. Einteilung nach Köppen-Geiger aus Monatstemperatur und -niederschlag; bei Sommer- und Wintertrockenheit zugleich gilt Wintertrockenheit (w vor s), so trifft sie die Klassen des Laufs zu 96 %.
+   - O - Vorschlag: Die vier Grenzen sind wie bei Regel 2 um geglättetes Rauschen verschoben, höchstens ± 1,5°, damit keine gerade Kante entsteht.
 
 Ergebnis (2026-10-23): Zone 12 (Eis) kommt nicht vor. Das EF im Bild liegt nur auf Gipfeln über 2500 m und wird Hochgebirge, der Eisschild ist Tundra.
 
@@ -237,7 +357,7 @@ Das World Climate Lab erzeugt eine Welt nicht exakt gleich neu: Mit denselben Ei
 
 | Ebene | Quelle |
 |---|---|
-| Klimazonen | Lauf 2026-10-10 (Abschnitt 5) |
+| Klimazonen | Lauf 2026-10-10 (Abschnitt 5); im Gebiet von Regel 8 (Regenwald Ost) Lauf 2026-10-23 |
 | Temperatur, Niederschlag, Luftfeuchte als Zahlen | Lauf 2026-10-23. Annahme: Die Abweichung zum gültigen Lauf ist vernachlässigbar |
 | Wind | Lauf 2026-10-23, Aufnahmen über das Jahr (Stärke); Richtung aus Windgürteln nach Breitengrad (T-039) |
 | Meeresströmung | Lauf 2026-10-23, Zahlen (Jahresmittel) und Aufnahmen über das Jahr |
@@ -253,15 +373,15 @@ Die Karte zeigt nur Hauptflüsse (Design-Referenz Abschnitt 4). Ein Fluss ist sc
 
 Das Flussbild der Klimasimulation (`06-rivers-raw.png`, Lauf 2026-10-10) taugt nicht als Quelle: Es ist auf 1024 × 512 Zellen mit weichem Saum gezeichnet, ausgewertet ergibt es Ringe, Lücken und Sterne in Seen. Die Flüsse werden deshalb aus Höhe und Niederschlag berechnet; das Bild dient nur zum Vergleich.
 
-**Quellen:** Höhe aus `Version 5 HM.png` (Abschnitt 4), von Hand vorgegebene Verläufe aus `lore/flussvorgaben.yaml`, Land, Meer und Binnengewässer aus `data/world/klimazonen.bin` (Abschnitt 5), Niederschlag und Jahresmitteltemperatur als Zahlen aus Lauf 2026-10-23 (Abschnitt 6). Raster wie die Klimazonen, 2160 × 1080.
+**Quellen:** Höhe, Küste und Binnengewässer auf Meereshöhe aus `Version 8 HM.png` (Abschnitt 4, Heightmap als Quelle; Oberfläche, Wasser = 0 m), von Hand vorgegebene Verläufe aus `lore/flussvorgaben.yaml`, Niederschlag und Jahresmitteltemperatur als Zahlen aus Lauf 2026-10-23 (Abschnitt 6). Raster wie die Klimazonen, 2160 × 1080.
 
 **Verfahren** (`tools/fluesse.py`):
 
 1. **Abfluss je Zelle:** Niederschlag minus Verdunstung nach Turc, `ET = P / √(0,9 + P²/L²)`, `L = 300 + 25 T + 0,05 T³` (P in mm/Jahr, T in °C; L mindestens 50). Mal Zellfläche (Planetenradius 6371 km) ergibt m³/s.
 2. **Unruhe im Gelände:** Die Heightmap ist auf rund 60 % des Landes nahezu flach, dazu kommen gleichmäßige Hänge; dort liefen Flüsse als gerade, parallele Linien. Annahme: Rauschen mit Standardabweichung 100 m (Strukturen von 1–8 Zellen) und zufällige Reihenfolge auf gleicher Höhe, fester Startwert. 40 m ließ an steilen Küsten parallele Linien, 200 m überdeckt das Relief.
 3. **Vorgegebene Verläufe:** Jeder Verlauf aus `lore/flussvorgaben.yaml` wird als Korridor (Radius 2 Zellen) 1000 m tief eingeschnitten, mit 2 m Gefälle je Zelle zur Mündung und dem Rauschen aus Schritt 2, damit er darin mäandert. Das Wasser folgt ihm; wie viel er führt, ergibt sich aus dem Einzugsgebiet. Der letzte Punkt muss im Meer oder in einem Binnengewässer liegen.
-4. **Fließnetz:** Senken werden von der Küste aus aufgefüllt (Prioritätsflutung); jede Landzelle fließt in genau eine Nachbarzelle, die näher an der Mündung liegt. Kreise sind damit ausgeschlossen, jeder Fluss erreicht das Meer. Binnengewässer werden bis zum Überlauf gefüllt und fließen weiter ab.
-5. **Sammeln:** Jede Zelle gibt ihren Abfluss flussabwärts weiter, einmal mit und einmal ohne Verdunstung.
+4. **Fließnetz:** Senken werden von der Küste aus aufgefüllt (Prioritätsflutung); jede Landzelle fließt in genau eine Nachbarzelle, die näher an der Mündung liegt. Kreise sind damit ausgeschlossen, jeder Fluss erreicht das Meer. Senken unter 20 m Tiefe werden bis zum Überlauf gefüllt und fließen weiter ab; tiefere Senken werden Seen (siehe Seen).
+5. **Sammeln:** Jede Zelle gibt ihren Abfluss flussabwärts weiter, einmal mit und einmal ohne Verdunstung. Ein See zählt als ein Gewässer: Sein ganzer Zufluss kommt an der Stelle an, an der er überläuft; dort verliert er die Verdunstung seiner Fläche. Endseen geben nichts weiter.
 6. **Hauptfluss:** Zelle mit mittlerem Abfluss ab 150 m³/s und einem Einzugsgebiet ab 20.000 km² (etwa 60 Zellen), nicht auf Meer oder Binnengewässer. Ohne Mindesteinzugsgebiet werden an sehr nassen Küsten schon kurze Küstenbäche zum Fluss, weil eine Zelle dort über 20 m³/s liefert (Annahme).
 7. **Trockenfluss:** Ein Lauf, der ohne Verdunstung ein Hauptfluss wäre, mit Verdunstung aber unter 150 m³/s bleibt, ist ein Flussbett, das nur in der Regenzeit Wasser führt (Annahme). So bekommen Steppe und Wüste ihre Flussbetten.
 
@@ -276,16 +396,37 @@ Das Flussbild der Klimasimulation (`06-rivers-raw.png`, Lauf 2026-10-10) taugt n
 
 **Format:** `data/world/fluesse.bin` (Kennung `TBFL`, uint32 Version, Breite, Höhe, dann ein Byte Größenklasse je Zelle, 0 = kein Fluss) und `data/world/fluesse.yaml` (Klassen mit Namensschlüssel und Mindestabfluss).
 
-**Fließrichtung:** `data/world/fliessrichtung.bin` (Kennung `TBFR`, gleicher Kopf) hält für jede Landzelle, in welche Nachbarzelle sie im Fließnetz aus Schritt 4 abfließt: 0 = Meer, 1 = Nordwest, 2 = Nord, 3 = Nordost, 4 = West, 5 = Ost, 6 = Südwest, 7 = Süd, 8 = Südost, 9 = Küstenzelle, mündet direkt ins Meer. Binnengewässer haben ebenfalls eine Richtung, weil sie überlaufen. Ost-West läuft über die Datumsgrenze. Jede Landzelle erreicht so eine Mündung. Gebraucht für die Seifenlagerstätten (Abschnitt 10).
+**Fließrichtung:** `data/world/fliessrichtung.bin` (Kennung `TBFR`, gleicher Kopf) hält für jede Landzelle, in welche Nachbarzelle sie im Fließnetz aus Schritt 4 abfließt: 0 = Meer, 1 = Nordwest, 2 = Nord, 3 = Nordost, 4 = West, 5 = Ost, 6 = Südwest, 7 = Süd, 8 = Südost, 9 = Küstenzelle, mündet direkt ins Meer. Binnengewässer haben ebenfalls eine Richtung, weil sie überlaufen. Ost-West läuft über die Datumsgrenze. Jede Landzelle erreicht so eine Mündung. 10 = Endsee: Das Wasser endet hier (Seezellen und trockene Endsenken). Gebraucht für die Seifenlagerstätten (Abschnitt 10); der Transport endet an Meer, Binnengewässer und Endsee.
 
 **Bilder** (bei jedem Lauf): `lore/fluesse.png` (Ergebnis), `lore/fluesse_vergleich.png` (Ergebnis neben `06-rivers-raw.png`), `lore/fliessrichtung.png` (Richtung als Farbton, Mündungen weiß).
 
 **Vorgaben** (`lore/flussvorgaben.yaml`): `wuestenstrom`, der Abfluss des Sees am Regenwald nach Südosten durch die Wüste in die Bucht im Süden des Ostkontinents.
 
-Ergebnis (2026-10-23): 9.717 / 5.538 / 2.743 Zellen Fluss / großer Fluss / Strom, 11.261 Zellen Trockenfluss, größter Abfluss rund 57.000 m³/s.
+### Seen (T-111)
+
+Seen entstehen aus den Flüssen (`tools/seen.py`, aufgerufen von `tools/fluesse.py`), nicht aus einer Maske:
+
+1. **Gezeichnetes Wasser:** Wasserflächen der Heightmap ohne Verbindung zum Ozean (Spiegel 0 m). Sie bleiben immer See und sind der Boden ihrer Senke; reicht der Zufluss, steigt der See darüber hinaus wie jeder andere (E - 2026-12-03, T-117). Vorher stand ihre Fläche fest, und ihr Abfluss lief im Fließnetz über den Rand ihrer Senke, ohne dass sie sich füllte.
+2. **Senken:** Senken der Oberfläche (gefüllt vom Ozean her), die irgendwo mindestens 20 m unter ihrem Überlauf liegen (O - Vorschlag), und jede Senke mit gezeichnetem Wasser, auch flacher oder direkt an der Küste (Überlauf 0 m). Flachere Senken ohne gezeichnetes Wasser laufen einfach durch.
+3. **Zufluss:** gemessen im Fließnetz aus Schritt 4, alles, was in die Senke fließt, plus ihr eigener Abfluss. Gerechnet wird von oben nach unten, ein Endsee flussaufwärts gibt den Senken darunter nichts weiter.
+4. **Füllen:** Der See wächst vom tiefsten Punkt der Senke aus, Zelle um Zelle nach Höhe, solange der Zufluss die zusätzliche Verdunstung der Seefläche deckt. Offene Wasserfläche verdunstet L aus der Formel von Turc (Schritt 1), Land nur P − Abfluss; der Unterschied ist der Verlust je Seezelle (O - Vorschlag). Deckt der Zufluss die ganze Senke, läuft der See über (**Durchflusssee**, Seespiegel = Überlauf), sonst endet der Fluss in ihm (**Endsee**, Seespiegel = Höhe der letzten gefüllten Zelle). Versickern zählt nicht als Verlust: Das Grundwasser tritt weiter unten wieder aus.
+5. **Kleine Endseen** unter 500 km² liegen unter der Auflösung (O - Vorschlag). Sie werden nicht als See gezeichnet, ihr Wasser endet aber trotzdem dort (trockene Endsenke). Gezeichnetes Wasser bleibt auch kleiner See.
+6. **Innerhalb einer Endsenke** fließt danach alles zum See (Flutung vom See aus über die Senke, Höhe ohne Rauschen), damit die Flüsse bis ans Ufer reichen. Seezellen und trockene Endsenken haben die Fließrichtung 10.
+
+**Format:** `data/world/gewaesser.bin` (Kennung `TBGW`, Kopf wie `klimazonen.bin`, ein Byte je Zelle: 0 = Land, 1 = Ozean, ab 2 = Binnengewässer) und `data/world/gewaesser.yaml` (je Binnengewässer: Art `outflow` / `endorheic`, Seespiegel, Fläche, davon gezeichnetes Wasser `drawn_km2`, Zu- und Abfluss, Lage). Die Nummern der Seen ändern sich mit jedem Lauf. Bild `lore/gewaesser.png`. Die Klimazonen übernehmen daraus Land, Ozean und Zone 25, die Landmaske die Seen in voller Auflösung (Abschnitt 8).
+
+Ergebnis (2026-12-03, Version 8, T-111): 16 Binnengewässer auf Meereshöhe (562.000 km²), 158 Durchflussseen (2,69 Mio. km²), 23 Endseen (205.000 km²), 55 trockene Endsenken. Die großen Seen liegen in Senken, die schon Version 5 hatte; bisher wurden sie still bis zum Überlauf gefüllt. Sieben Seen über 180.000 km², davon vier im Westkontinent. Entschieden 2026-12-03: Alle Seen bleiben, sie sind ein Nebenprodukt des Reliefs und damit das Natürlichste, was dort liegt.
+
+Ergebnis nach T-117 (2026-12-03, gezeichnetes Wasser steigt): 161 Durchflussseen (3,74 Mio. km²), 26 Endseen (1,54 Mio. km²), 55 trockene Endsenken. Von den 16 gezeichneten Gewässern bleiben drei auf 0 m, die übrigen steigen. Der Graben mit den drei gezeichneten Seen bei 70° O, 12° S füllt sich zu einem Endsee mit Spiegel 54 m und 1,1 Mio. km² (Zufluss 42.700 m³/s, Überlauf erst bei 142 m). Bei 86° O, 14° S steigt der gezeichnete See bis zum Überlauf auf 262 m (555.000 km²), bei 98° O, 38° N auf 100 m (281.000 km²), bei 110° W, 31° S wird aus 6.100 km² ein Endsee mit 158.000 km² auf 87 m. Zehn Seen über 180.000 km². Der Mittelpunkt der Axolotl liegt jetzt im Endsee bei 110° W, 31° S (T-071).
+
+- E - Grün um Seen in Trockenklimaten (2026-12-03, T-116): Die Klimasimulation kannte die Seen nicht. Statt Köppen zu ändern (ein See ändert den Regen kaum), werden Seezellen, die an Land in BW/BS grenzen, in der Bodenfeuchte zur Quelle der Kategorie `OASE`, mit derselben Weite wie an Flüssen (20 km, Abschnitt 11). Endseen bekommen keinen breiteren Streifen: Sie versalzen (T-117), das Grün dort kommt von den Zuflüssen. 20 km sind schon großzügig, ein großer Fluss in der Wüste bewässert real nur gut 14 km Land neben sich. Bei 18,5 km Zellgröße ist das die Uferzelle; an den Seen bei (46,6° O, 11,2° S) und (78,7° O, 1,7° N) ist das Ufer überwiegend tropisch, dort entsteht `OASE` nur am trockenen Abschnitt.
+
+Ergebnis Flüsse (2026-12-03, Version 8, nach T-117): 9.300 / 5.243 / 2.053 Zellen Fluss / großer Fluss / Strom, 11.725 Zellen Trockenfluss, größter Abfluss rund 31.000 m³/s (vor T-117: 9.502 / 5.579 / 2.414 und 11.714, 36.800 m³/s; die 35.400 m³/s, die der nördliche gezeichnete See im Graben vorher weitergab, enden jetzt im Endsee). Nur ein Drittel der Flusszellen liegt dort, wo es auf Version 5 lag; das Relief ist ein anderes.
+
+Ergebnis Version 5 (2026-10-23, nicht mehr gültig): 9.717 / 5.538 / 2.743 Zellen Fluss / großer Fluss / Strom, 11.261 Zellen Trockenfluss, größter Abfluss rund 57.000 m³/s.
 
 - O - Vorschlag: Ein einmaliger, riesiger Wasserfall als Naturwunder, von Hand gesetzt (Ort, Höhe, Breite), nicht berechnet: Bei 18 km je Zelle und glatter Heightmap entsteht keine Steilkante. Kandidat: großer Fluss (~1.200 m³/s), der bei Länge 71°, Breite 29° steil aus dem Gebirge der Draconik stürzt.
-- O - Endseen: Alle Senken laufen über und münden ins Meer; Flüsse, die in einem abflusslosen See enden, gibt es so nicht.
+- E - Endseen (2026-12-03, T-111): Seen entstehen aus der Wasserbilanz, ein Fluss kann in einem Endsee enden (siehe Seen).
 
 ---
 
@@ -293,15 +434,15 @@ Ergebnis (2026-10-23): 9.717 / 5.538 / 2.743 Zellen Fluss / großer Fluss / Stro
 
 **Maßstab** (Design-Referenz Abschnitt 4): Planetenradius 6371 km. Das Spielfeldraster ist die Heightmap mit 8192 × 4096, ein Pixel ≈ 4,9 km am Äquator. Alle Weltdaten liegen auf dem Raster der Klimazonen mit 2160 × 1080, eine Zelle ≈ 18,5 km am Äquator. Die echte Zellbreite skaliert mit `cos(Breite)`; Flächenanteile, Abdeckungen und Kalibrierung werden deshalb immer nach Fläche gewichtet, sonst wären polnahe Gebiete überrepräsentiert. Abstände in den Regeln stehen in Kilometern, nicht in Zellen, damit sie nicht an der Auflösung hängen.
 
-**Spielfeld:** Die Werte eines gewählten Pixels werden aus den umliegenden Zellen der Weltdaten berechnet (Design-Referenz Abschnitt 4, im Kern `FieldSampler`): bilinear zwischen den vier Zellen um die Feldmitte, aber nur über Zellen derselben Art wie das Feld (Land bzw. Wasser), Gewichte neu verteilt; Kategorien (Klimazone, Köppen-Klasse, Gesteinsraum, Fluss, Hauptboden) nach dem größten Gewicht; passt keine der vier Zellen, die nächste passende bis 10 Zellen Abstand. Ob das Feld Land ist, sagt `landmaske.bin` (Meermaske in voller Auflösung 8192 × 4096, Binnengewässer kennt sie nicht). Mengen stehen in der Einheit der Quelle (Anteile 0–255, Tidenhub in cm). Die Ebenen-Dateien bleiben gepackt im Speicher und werden je Feld nur bis zur nötigen Zeile entpackt. Was in dem Feld konkret liegt, setzt die Spielwelt beim Betreten.
+**Spielfeld:** Die Werte eines gewählten Pixels werden aus den umliegenden Zellen der Weltdaten berechnet (Design-Referenz Abschnitt 4, im Kern `FieldSampler`): bilinear zwischen den vier Zellen um die Feldmitte, aber nur über Zellen derselben Art wie das Feld (Land bzw. Wasser), Gewichte neu verteilt; Kategorien (Klimazone, Köppen-Klasse, Gesteinsraum, Fluss, Hauptboden) nach dem größten Gewicht; passt keine der vier Zellen, die nächste passende bis 10 Zellen Abstand. Ob das Feld Land ist, sagt `landmaske.bin` (8192 × 4096): Wasser ist, was in der Heightmap auf oder unter dem Meeresspiegel liegt, dazu die Seen über dem Meer: in einer Seezelle oder bis eine Zelle daneben unter dem Seespiegel aus `gewaesser.yaml` und mit dem See zusammenhängend. Ob Wasser Meer oder Binnengewässer ist, sagt die Klimazone. Mengen stehen in der Einheit der Quelle (Anteile 0–255, Tidenhub in cm). Die Ebenen-Dateien bleiben gepackt im Speicher und werden je Feld nur bis zur nötigen Zeile entpackt. Was in dem Feld konkret liegt, setzt die Spielwelt beim Betreten.
 
 **Pipeline:** Jede Stufe liest nur die Eingaben und die Ergebnisse früherer Stufen und schreibt eigene Dateien, damit sie einzeln neu erzeugt werden kann.
 
 | Stufe | Werkzeug | Ergebnis | Abschnitt |
 |---|---|---|---|
+| Flüsse, Fließrichtung und Seen | `tools/fluesse.py` | `fluesse.bin`, `fliessrichtung.bin`, `gewaesser.bin` | 7, 10 |
 | Klimazonen und Köppen-Klassen | `tools/klimazonen.py` | `klimazonen.bin`, `koeppen.bin` | 5, 8 |
 | Landmaske des Spielfelds | `tools/landmaske.py` | `landmaske.bin` (8192 × 4096) | 8 |
-| Flüsse und Fließrichtung | `tools/fluesse.py` | `fluesse.bin`, `fliessrichtung.bin` | 7, 10 |
 | Gesteinsräume | `tools/gesteinsraeume.py` | `gesteinsraeume.bin` | 9 |
 | Grundgestein und Gesteine | `tools/gestein.py` | `gestein.bin` | 10 |
 | Gezeiten | `tools/gezeiten.py` | `gezeiten.bin` | 11 |
@@ -426,7 +567,7 @@ Umgesetzt in `tools/seifen.py`: Das Fließnetz wird einmal in Stufen von der Que
 - `sites: N` (PUNKTUELL): genau N Fundorte an den besten Stellen (Eignung × Rauschen), mindestens 1500 km voneinander, statt einer Abdeckung; mit `sites_per_landmass: K` zuerst K Fundorte auf jedem Festland (Landmassen ab 2,5 Mio. km² wie in Abschnitt 9). Zinn hat 4 Fundorte, einen je Festland (Entscheidung 2026-10-25; vorher 3, alle im Osten, der Westkontinent kam nur über See an Bronze). Es bleibt das knappe Metall, um das gehandelt wird.
 - `placer: true` (PUNKTUELL + SEIFE): Die primären Fundorte bekommen die halbe Zielabdeckung, dann werden sie flussabwärts getragen und das Ganze auf das Ziel kalibriert (Rubin, Saphir, Diamant).
 
-Entscheidungen 2026-10-24: Salzseen und Salzpfannen (Steinsalz, Natron, Borax) kommen über den Boden `salzboden` und Binnengewässer in BW/BS, solange die Endseen offen sind; der Salzboden zieht bei einer späteren Entscheidung mit. Diamanten nur in alten, hoch gelegenen Kratonkernen: bis 600 km um die Kette `nordschild` oder im Kraton ab 800 m (halbes Gewicht). Bernstein in küstennahen Becken (bis 200 km) in Cf- und Df-Klimaten. Braunkohle in Becken unter 200 m, Steinkohle in Becken ab 200 m oder bis 300 km vor dem Altgebirge. Jade im Serpentinit: Gedacht war „bis 300 km an Küsten- oder Inselbögen“, dort liegt in dieser Welt aber kein Serpentinit; er liegt nur an Kollisionszonen, wo Jade ebenso entsteht.
+Entscheidungen 2026-10-24: Salzseen und Salzpfannen (Steinsalz, Natron, Borax) kommen über den Boden `salzboden`. Seit T-117 (2026-12-03) liegt der in Senken, deren Wasser in einem Endsee oder einer Endsenke endet, und am Ufer der Endseen (Abschnitt 11). Natron kommt nicht mehr von jedem See in BW/BS (Durchflussseen sind Süßwasser), nur noch über `salzboden` und an Grabenseen (bis 100 km). Stand danach: Stein- oder Meersalz bis 400 km auf 71,7 % des Landes (bis 150 km 33,2 %), Natron 19,3 %, Borax 2,1 %; alle Salze treffen ihr Ziel. Diamanten nur in alten, hoch gelegenen Kratonkernen: bis 600 km um die Kette `nordschild` oder im Kraton ab 800 m (halbes Gewicht). Bernstein in küstennahen Becken (bis 200 km) in Cf- und Df-Klimaten. Braunkohle in Becken unter 200 m, Steinkohle in Becken ab 200 m oder bis 300 km vor dem Altgebirge. Jade im Serpentinit: Gedacht war „bis 300 km an Küsten- oder Inselbögen“, dort liegt in dieser Welt aber kein Serpentinit; er liegt nur an Kollisionszonen, wo Jade ebenso entsteht.
 
 **Erreichbarkeit** (Prüfung 2026-10-25): Anteil des Landes bis 150 bzw. 400 km zum nächsten Vorkommen und Abstand vom Mittelpunkt jedes Volks. Nach dem ersten Lauf waren Salz (42 % des Landes bis 400 km, 39 Völker über 500 km), Kupfer (34 %, 25 Völker), Silber (11 %, 42 Völker) und Zinn (ein ganzer Kontinent ohne) zu knapp. Korrekturen (2026-10-25): Steinsalz in allen Becken statt nur in Trockenklimaten (Salzlager sind älter als das Klima, Solequellen); Meersalz an allen flachen Küsten außer in kalten Klimaten; sedimentäres Kupfer MITTEL statt SELTEN und neues Gangkupfer (`kupfer_gang`) in Kollision und Altgebirge; Blei auch in Kalkstein-Becken und Kraton, Silber überall, wo Blei liegt (`presence: true`: zählt nur, ob die Quelle da ist); Zinn je Festland. Danach bis 400 km: Eisen 98 %, Kalk 98 %, Edelsteine 98 %, Ton 94 %, Klingenstein 80 %, Salz 67 %, Kupfer 66 %, Kohle und Torf 64 %, Gold 56 %, Arsen und Bismut 45 %, Silber 13 %, Zinn 2 %. Völker über 500 km: Salz 14, Kupfer 12, Kohle und Torf 16 (Holz fehlt noch), Gold 17, Silber 43. Silber danach MITTEL statt SELTEN (T-089, 2026-10-25): bis 400 km 30 % des Landes (Blei 37 %), 33 Völker über 500 km; weiter begrenzt durch die Lage des Bleis.
 
@@ -475,7 +616,7 @@ Die Klimasimulation rechnet die Gezeiten aus drei Himmelskörpern (Mond, Stern, 
 - **Wasserkategorien** der Pflanzen (Bedeutung in `lore/pflanzen.md`) als Anteile:
   - `TROCKEN` unter Bodenfeuchte 0,15, `FEUCHT` über 0,55, `FRISCH` dazwischen, jeweils mit weichem Übergang ± 0,05. `NASS` = Feuchtgebietsanteil; die vier ergeben zusammen 255.
   - `UFER` an ganzjährigen Flüssen: Anteil der Flusszelle 25 / 40 / 55 % je Klasse 1–3, Streifen 10 / 25 / 50 km. An Binnengewässern 40 % in der Nachbarzelle, klingt über 30 km ab.
-  - `OASE` an Trockenflüssen und an ganzjährigen Flüssen in BW/BS: 40 %, klingt über 20 km ab.
+  - `OASE` an Trockenflüssen, an ganzjährigen Flüssen in BW/BS und an Binnengewässern, die an Land in BW/BS grenzen (T-116): 40 %, klingt über 20 km ab. Am See zählt der Abstand ab der Uferzelle wie bei `UFER`. Stand 2026-12-03: 686 Seezellen als Quelle, `OASE` auf 43.511 statt 42.150 Landzellen.
   - `KUESTE` 40 % in Zellen direkt am Meer, eine Zelle weiter 0.
   - `STEHEND` = die Binnengewässer selbst (255). Das ist der einzige Layer mit Werten außerhalb des Landes.
   - `GEZEITEN` in Zellen direkt am Meer (wie `KUESTE`): 40 % × Tidenhub-Faktor × Flachheit. Der Faktor steigt von 50 cm bis 1,5 m Tidenhub auf 1 (größter Wert der angrenzenden Meereszellen), die Flachheit fällt bis 0,2 % Gefälle auf 0 (wie die flache Küste der Böden). Bis 30 km um ganzjährige Flüsse gilt die Küste als flach: An den Mündungen liegt das Brackwasser.
@@ -495,7 +636,7 @@ Eine Zelle kann mehrere Kategorien haben (z. B. `FRISCH` und `UFER`).
 3. **Überschreibungen** in fester Reihenfolge. Jede Regel setzt ihren Boden auf einen Anteil der Zelle, die übrigen schrumpfen im selben Verhältnis:
    - Gestein: Ist das vorherrschende Gestein Kalkstein oder Marmor, wird der Kalkanteil zu Terra rossa (Cs) bzw. Rendzina. Basalt, Andesit oder Tuff → Vulkanboden nur in jungen Vulkangebieten: im Gesteinsraum `HOTSPOT` voll, in `INSELBOGEN` und `KUESTENBOGEN` mit 40 % der Stärke (Asche fällt um die einzelnen Vulkane, nicht über den ganzen Bogen). Alter Basalt in allen anderen Gesteinsräumen verwittert zu Vertisol. Sandstein bei Bodenfeuchte `FEUCHT` → halber Sandsteinanteil Podsol. Rendzina, Vulkanboden und Vertisol nicht in BW und E (brauchen Feuchte zur Bildung).
    - Windablagerungen: Sandmeere auf 25 % der BWh-Fläche (geglättetes Rauschen, Strukturgröße 6 Zellen), dort 70 % Sandboden. Löss siehe unten.
-   - Gewässer: Flussauen breiter als der `UFER`-Streifen, damit große Flüsse fruchtbare Täler bekommen: Anteil der Flusszelle 40 / 60 / 80 % je Klasse 1–3, Streifen 30 / 60 / 100 km; Feuchtgebietsanteil → Gley, in kühlen Klassen (Cfc, Dfb, Dfc, Dfd, Dsc, Dsd, Dwb, Dwc, Dwd, ET) Moor; Senken in BW/BS → 50 % Salzboden; Trockenflüsse → 30 % Sandboden.
+   - Gewässer: Flussauen breiter als der `UFER`-Streifen, damit große Flüsse fruchtbare Täler bekommen: Anteil der Flusszelle 40 / 60 / 80 % je Klasse 1–3, Streifen 30 / 60 / 100 km; Feuchtgebietsanteil → Gley, in kühlen Klassen (Cfc, Dfb, Dfc, Dfd, Dsc, Dsd, Dwb, Dwc, Dwd, ET) Moor; in BW/BS Senken, deren Wasser entlang der Fließrichtung in einem Endsee oder einer Endsenke endet, und die Uferzellen der Endseen → 50 % Salzboden (T-117; Stand 2026-12-03: 1,34 % und 0,05 % des Landes); Trockenflüsse → 30 % Sandboden.
    - Küste: Zellen am Meer mit Gefälle unter 0,2 %: in BW/BS 30 % Salzboden, sonst über Sandstein oder im Becken 30 % Sandboden.
    - Hangneigung: mittleres Gefälle der Heightmap-Pixel einer Zelle (8192 × 4096). Fels-Anteil steigt von 0 bei 1 % bis 80 % bei 3 % Gefälle. Die Pixel sind 4,9 km breit, das Gefälle bleibt daher klein: 90 % des Landes liegen unter 0,9 %, 99 % unter 2,6 %.
    - Hochgebirge (Zone 13, ab 2500 m): zusätzlich 50 % Fels, weil die Hangregel steile Hänge auf dieser Auflösung nicht sieht.
@@ -508,7 +649,7 @@ Eine Zelle kann mehrere Kategorien haben (z. B. `FRISCH` und `UFER`).
 Verlauf der Abstimmung: Die erste Tabelle folgte der Erde, wo warme Böden arm sind (Fruchtbarkeit 2,28). Danach wurde die Welt fruchtbarer gemacht (Cfa Braunerde, BSh Kastanienerde statt Kalkkruste, Vertisol in Aw/As überall, breitere Auen; 2,61, Braunerde 28,8 %). Im Vergleich mit groben Erdwerten waren dann Vulkanboden (6,5 %) zu häufig, Fels (2,0 %), Sandboden (0,1 %) und Schwarzerde (0,3 %) zu selten und Braunerde zu häufig; daraus die Regeln für junge Vulkangebiete, alten Basalt, Sandmeere, Hochgebirge, feuchtes Cfa und den breiteren Schwarzerde-Gürtel. Braunerde und Kastanienerde bleiben bewusst über den Erdwerten (etwa 12 % und 4 %), Gley, Moor, Podsol und Permafrost darunter, weil die Welt wärmer ist (D-Klimate 14 %, E-Klimate 1 %).
 
 - TODO: Löss braucht die Windrichtung (T-039). Bis dahin entfällt die Löss-Regel, der Layer `loessboden` ist leer; einen Ersatzweg gibt es nicht.
-- O - Salzböden an Enden von Trockenflüssen: Nach Abschnitt 7 laufen alle Senken über (O - Endseen). Bis das entschieden ist, kommen Salzböden nur aus Klima, Küste und aufgefüllten Senken in B-Klimaten.
+- E - Salzböden an Enden von Flüssen (2026-12-03, T-117): Salz sammelt sich, wo das Wasser nicht abfließt. Salzboden in Senken nur, wenn ihr Wasser in einem Endsee oder einer Endsenke endet (Fließrichtung 10, `tools/fluesse.py` `drains_to_sink`), dazu in der Uferzelle der Endseen, beides in BW/BS. Senken, deren Wasser weiterläuft, bekommen kein Salz mehr. Gezeichnetes Wasser der Heightmap steigt seitdem in seiner Senke (Abschnitt 7, Seen).
 - O - Kiesanteil entlang von Trockenflüssen (`materialien_und_boeden.md` 6.3) ist kein Boden; gehört zu den Lagerstätten (T-082).
 - E - Die großen Salzbodenflächen um die Binnengewässer in der Mitte des Ostkontinents (Senken in BW/BS) bleiben (2026-10-24). Die Vulkanboden-Fläche im Westen des Ostkontinents nördlich des Äquators ist Gesteinsraum `HOTSPOT` auf dem Festland.
 
@@ -548,8 +689,22 @@ eignung = K(köppen) × B(boden) × W(wasser) × H(höhe) × S(salz) × rauschen
 - **Regionen:** Grenzen als Linien in `lore/regionen_grenzen.png` (2160 × 1080, transparent, deckender Pixel = Grenze; übertragen aus der Skizze des Entwicklers vom 2026-10-25, das linke Ende im Meer bis an den Kartenrand verlängert), Namen und je ein Punkt in `lore/regionen.yaml`. Die Flächen zwischen den Linien sind die Regionen; der Kartenrand begrenzt, Ost und West laufen nicht um. Linienzellen und Splitter ohne Punkt gehen an die nächstgelegene Region. Hängen zwei Punkte zusammen, bricht das Werkzeug ab (Linie nicht geschlossen). Bild `lore/regionen.png`. Layer einer Linie ohne Vorkommen in einer Region entfallen.
 - Fiktive Pflanzen mit `active: false` werden übersprungen. Schatten, Brandflächen und Nebel stehen in den Daten, wirken aber noch nicht (TODO, siehe Konkurrenz unten).
 
-**Stand 2026-10-25** (nach der Bindung an Regionen, T-091, und den Ergänzungen T-093): 226 aktive Pflanzen, davon 31 weltweit und 4 Linien (Säulenkaktus, Akazie, Eiche, Kiefer), 250 Layer, 7,5 MB, Lauf rund 70 s. Im Mittel 14 Pflanzen je Landzelle (Median 13, höchstens 45), vor der Bindung 35. Ohne Pflanze sind 0,6 % des Landes. Grundbedürfnisse fehlen auf: Nahrung 0,9 %, Faser 10,4 %, Holz oder Brennmaterial 13,2 % des Landes, fast nur in den Kernwüsten (BWh) von Ost-Mitte und Ost-Süd (je rund 22 %). Laut Design-Referenz Abschnitt 4 gibt es dafür Ersatz oder Handel. Die Werte je Region schreibt das Werkzeug ins Log. Jedes Volk hat im Umkreis seines Mittelpunkts mindestens ein Gewürz und zwei Grundnahrungsmittel (Prüfung 2026-10-25). Seit `GEZEITEN` vorliegt (T-085): Mangrove auf 0,25 % des Landes an den tropischen Küsten beider Festländer, Nipapalme auf 0,07 % an den Inseln des Südostens, Queller auf 3,0 %.
+**Stand 2026-10-25** (nach der Bindung an Regionen, T-091, und den Ergänzungen T-093): 226 aktive Pflanzen, davon 31 weltweit und 4 Linien (Säulenkaktus, Akazie, Eiche, Kiefer), 250 Layer, 7,5 MB, Lauf rund 70 s. Im Mittel 14 Pflanzen je Landzelle (Median 13, höchstens 45), vor der Bindung 35. Ohne Pflanze sind 0,6 % des Landes. Grundbedürfnisse fehlen auf: Nahrung 0,9 %, Faser 9,8 %, Holz oder Brennmaterial 12,4 % des Landes (Stand nach T-117, 2026-12-03; nach Regel 8 der Klimazonen 9,6 und 12,2 %, davor 10,4 und 13,2 %), fast nur in den Kernwüsten (BWh) von Ost-Mitte und Ost-Süd (je rund 21 %). Laut Design-Referenz Abschnitt 4 gibt es dafür Ersatz oder Handel. Die Werte je Region schreibt das Werkzeug ins Log. Jedes Volk hat im Umkreis seines Mittelpunkts mindestens ein Gewürz und zwei Grundnahrungsmittel (Prüfung 2026-10-25). Seit `GEZEITEN` vorliegt (T-085): Mangrove auf 0,25 % des Landes an den tropischen Küsten beider Festländer, Nipapalme auf 0,07 % an den Inseln des Südostens, Queller auf 3,0 %.
 
 - E - Fehlendes Holz in den Kernwüsten bleibt: Ersatz oder Handel (Design-Referenz Abschnitt 4, 2026-10-25).
 
 - O - Konkurrenz innerhalb einer Wuchsform (Bäume einer Zelle teilen sich den Platz). Ohne sie lässt sich „Schatten“ nicht abbilden.
+
+---
+
+## 13. Atlas-Karte (T-118)
+
+Die Atlas-Karte ist die Grundlage, um Länder und Fraktionen zu zeichnen, und der Blick darauf, ob sich die Welt natürlich anfühlt. Sie erzeugt keine Weltdaten, sondern setzt die vorhandenen zu einem Bild zusammen: `tools/atlas.py`, Lauf rund 11 s, ganz am Ende der Kette (nach `tools/landmaske.py`). Alle Farben und Zahlen sind O - Vorschlag und im Werkzeug als Annahmen markiert.
+
+- **Ausgabe:** `lore/atlas.png` in voller Auflösung 8192 × 4096, ohne Gitter und Text, als Zeichengrundlage. `lore/atlas_gitter.png` ist dasselbe Bild mit Gradnetz alle 10° (Äquator kräftiger) und Gradzahlen am oberen und linken Rand. Namen gibt es noch keine, also auch keine Beschriftung.
+- **Land:** gedämpfte Vegetationsfarbe je Köppen-Klasse (Regenwald dunkelgrün, gemäßigter Wald, Nadelwald, Savanne oliv, Steppe gelbbraun, Wüste sand, Tundra grau), EF und Gesteinsraum `EISSCHILD` weiß. Wasserzellen des Rasters bekommen die Farbe des nächsten Landes, die Farben werden um eine Rasterzelle geglättet (gegen Treppen an den Klimagrenzen) und bilinear hochskaliert. Von 1200 bis 3200 m geht die Farbe in Höhenfarben über (braun 1500–3500 m, grau ab 4500 m, weiß ab 6000 m).
+- **Wasser:** Land und Wasser aus `landmaske.bin`, Ozean und Seen aus `gewaesser.bin` (jedes Wasserpixel übernimmt die Nummer der nächsten Wasserzelle des Rasters). Meer nach Tiefe mit weichem Übergang am Schelf, Seen nach Tiefe unter ihrem Spiegel, Endseen heller und grünlicher (Salz). Endsenken ohne See werden nicht eigens gezeigt.
+- **Reliefschattierung:** Licht aus Nordwest, 45° hoch, Höhe nach Glättung (σ 1 Pixel) 40-fach überhöht. Eine ebene Fläche behält ihre Farbe; Faktor 1 + Stärke · (Licht − 1) mit Stärke 0,45 an Land, bis 0,70 auf hellen Flächen (Wüste, Steppe), damit dort das Relief sichtbar bleibt, und 0,25 auf dem Meeresboden. Seen bleiben ungeschattet.
+- **Flüsse:** Linien von Zellmitte zu Zellmitte entlang `fliessrichtung.bin`, Mündungen bis zur nächsten Meereszelle. Ganzjährige Flüsse blau, je Klasse breiter (2, 3, 4 Pixel), Trockenflüsse 1 Pixel blass graublau.
+
+**Befund 2026-12-03:** Der gleich breite helle Saum vor allen Küsten liegt in den Daten, nicht an der Farbgebung: Der Meeresboden von Version 6 (Abschnitt 4, Meeresboden) gibt überall dasselbe Küstenprofil vor. Zwölf Seen sind größer als 130.000 km², darunter der Endsee im Graben bei 70° O, 12° S (1,1 Mio. km²), bei 86° O, 14° S (555.000 km², fast kreisrund) und die zerfranste Seenplatte bei 42° O, 0° (533.000 km², ein flaches Becken knapp unter dem Seespiegel). Ob die Heightmap dort nachgearbeitet wird, ist offen (T-119).

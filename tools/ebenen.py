@@ -15,13 +15,21 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
-from klimazonen import lat_of_rows
-
 log = logging.getLogger("ebenen")
 
 ROOT = Path(__file__).resolve().parent.parent
 WORLD_DIR = ROOT / "data" / "world"
 LAYER_IMAGE_DIR = ROOT / "lore" / "ebenen"
+
+# Heightmap (welt_konfiguration.md Abschnitt 4): 16 Bit, Meeresspiegel bei Grauwert 0,3, Gipfel 8849 m über dem Meer
+# bei 1,0; dieselbe Skala gilt unter dem Meer. Einzige Quelle für Höhe, Küste und Meerestiefe (T-111).
+HEIGHTMAP = ROOT / "lore" / "Version 8 HM.png"
+HEIGHTMAP_SIZE = (8192, 4096)
+SEA_LEVEL = 0.3
+PEAK_M = 8849.0
+M_PER_UNIT = PEAK_M / (1.0 - SEA_LEVEL)
+# Raster der Weltdaten (Klimazonen, Flüsse, Natur-Ebenen), Abschnitt 8
+GRID_SIZE = (2160, 1080)
 
 FORMAT_VERSION = 1
 PLANET_RADIUS_KM = 6371.0
@@ -32,6 +40,93 @@ SEA_COLOR = (30, 40, 60)
 
 # Fester Startwert der Welt (welt_konfiguration.md Abschnitt 8); je Eintrag mit der ID kombiniert.
 WORLD_SEED = 1
+
+FILL_MAX_ITERATIONS = 5000
+
+
+def lat_of_rows(height):
+    return 90.0 - (np.arange(height) + 0.5) * 180.0 / height
+
+
+def lon_of_cols(width):
+    return -180.0 + (np.arange(width) + 0.5) * 360.0 / width
+
+
+def label_wrapped(mask):
+    """Zusammenhangskomponenten (4er-Nachbarschaft), die über die Datumsgrenze hinweg verbunden sind."""
+    labels, count = ndimage.label(mask)
+    parent = np.arange(count + 1)
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    left, right = labels[:, 0], labels[:, -1]
+    for a, b in zip(left[(left > 0) & (right > 0)], right[(left > 0) & (right > 0)]):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[max(ra, rb)] = min(ra, rb)
+    roots = np.array([find(i) for i in range(count + 1)])
+    _, compact = np.unique(roots, return_inverse=True)
+    return compact.reshape(-1)[labels], int(compact.max())
+
+
+def read_heightmap():
+    """Heightmap in voller Auflösung als Meter über dem Meeresspiegel; Meer und Binnengewässer auf Meereshöhe sind
+    negativ (Tiefe), Land ist positiv. Angehobene Seen (z. B. Quellsee des Wüstenstroms) liegen als Seeboden über 0."""
+    if not HEIGHTMAP.is_file():
+        raise FileNotFoundError(f"Quelle fehlt: {HEIGHTMAP}")
+    raw = np.array(Image.open(HEIGHTMAP))
+    if raw.dtype != np.uint16 or raw.shape[::-1] != HEIGHTMAP_SIZE:
+        raise ValueError(f"{HEIGHTMAP.name}: {raw.dtype} {raw.shape[1]} × {raw.shape[0]} statt 16 Bit "
+                         f"{HEIGHTMAP_SIZE[0]} × {HEIGHTMAP_SIZE[1]}")
+    meters = (raw.astype(np.float32) / 65535.0 - SEA_LEVEL) * M_PER_UNIT
+    log.info("Heightmap %s: höchster Punkt %.0f m, tiefster %.0f m, Land %.1f %% der Pixel", HEIGHTMAP.name,
+             meters.max(), meters.min(), float((meters > 0).mean() * 100.0))
+    return meters
+
+
+def surface_m(meters):
+    """Oberfläche für Landregeln: Meer und Binnengewässer auf Meereshöhe zählen als Wasserspiegel (0 m), nicht als Boden."""
+    return np.maximum(meters, 0.0)
+
+
+def to_grid(values, width, height):
+    """Mittelwert je Zielzelle (nicht Stichprobe, damit Gipfel nicht zufällig ausfallen oder hinzukommen)."""
+    return np.array(Image.fromarray(values.astype(np.float32), mode="F").resize((width, height), Image.BOX))
+
+
+def water_on_grid(meters, width, height):
+    """Wasser (Höhe ≤ 0) auf dem Zielraster, nächster Nachbar wie die Küste der Klimazonen; Ozean ist die größte
+    zusammenhängende Wasserfläche, der Rest sind Binnengewässer auf Meereshöhe. Ergebnis: (ozean, binnengewaesser)."""
+    water = np.array(Image.fromarray((meters <= 0.0).astype(np.uint8) * 255).resize((width, height), Image.NEAREST)) > 127
+    labels, count = label_wrapped(water)
+    sizes = np.bincount(labels.ravel())
+    sizes[0] = 0
+    ocean = labels == sizes.argmax()
+    lakes = water & ~ocean
+    log.info("Wasser auf %d × %d: Ozean %d Zellen, %d Binnengewässer auf Meereshöhe mit %d Zellen", width, height,
+             int(ocean.sum()), count - 1, int(lakes.sum()))
+    return ocean, lakes
+
+
+def fill_depth(elevation, ocean):
+    """Tiefe unter dem Überlauf der eigenen Senke (Füllen von der Küste her, morphologische Rekonstruktion)."""
+    pad = 1
+    level = np.where(ocean, elevation, np.inf)
+    for iteration in range(FILL_MAX_ITERATIONS):
+        wrapped = np.concatenate([level[:, -pad:], level, level[:, :pad]], axis=1)
+        lowest = ndimage.grey_erosion(wrapped, size=(3, 3), mode="nearest")[:, pad:-pad]
+        updated = np.where(ocean, elevation, np.maximum(elevation, np.minimum(level, lowest)))
+        if np.array_equal(updated, level):
+            log.info("Senken gefüllt nach %d Durchläufen", iteration + 1)
+            break
+        level = updated
+    else:
+        raise RuntimeError(f"Senken nach {FILL_MAX_ITERATIONS} Durchläufen nicht gefüllt")
+    return np.where(np.isfinite(level), level - elevation, 0.0)
 
 
 def read_raster(name, magic):

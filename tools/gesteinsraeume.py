@@ -3,7 +3,7 @@
 Regeln: lore/welt_konfiguration.md Abschnitt 9, Zuordnung der Ketten und Inseln: lore/materialien_und_boeden.md Abschnitt 2.1.
 Quellen:
   data/world/klimazonen.bin      Land, Meer und Binnengewässer (tools/klimazonen.py)
-  lore/Version 5 HM.png          Heightmap, Grauwert × 8849 m
+  lore/Version 8 HM.png          Heightmap (ebenen.HEIGHTMAP), Oberfläche in m (Wasser = 0 m)
   lore/gesteinsraeume.yaml       Ketten und Inselgruppen mit ihrem Typ
 Ergebnis:
   data/world/gesteinsraeume.bin  Kopf + ein Byte Typ je Zelle (0 = Meer oder Binnengewässer), Raster der Klimazonen
@@ -27,12 +27,12 @@ import yaml
 
 import ebenen
 from ebenen import KM_PER_DEG, PLANET_RADIUS_KM, cell_area_km2, seeded_rng
-from klimazonen import ice_sheet_mask, label_wrapped, lat_of_rows, lon_of_cols
+from ebenen import label_wrapped, lat_of_rows, lon_of_cols
+from klimazonen import ice_sheet_mask
 
 log = logging.getLogger("gesteinsraeume")
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC_HEIGHT = ROOT / "lore" / "Version 5 HM.png"
 SRC_RULES = ROOT / "lore" / "gesteinsraeume.yaml"
 OUT_DIR = ROOT / "data" / "world"
 OUT_RASTER = OUT_DIR / "gesteinsraeume.bin"
@@ -42,7 +42,6 @@ OUT_IMAGE = ROOT / "lore" / "gesteinsraeume.png"
 MAGIC = b"TBGR"
 FORMAT_VERSION = 1
 
-HEIGHT_SCALE_M = 8849.0
 
 # Typen: ID, Schlüssel, Farbe (materialien_und_boeden.md Abschnitt 2)
 TYPES = [
@@ -88,10 +87,8 @@ COASTAL_PLAIN_NOISE_SIGMA = 15.0  # Strukturgröße der Breitenschwankung, in Ze
 
 
 def read_height(width, height):
-    if not SRC_HEIGHT.is_file():
-        raise FileNotFoundError(f"Quelle fehlt: {SRC_HEIGHT}")
-    raw = np.array(Image.open(SRC_HEIGHT)).astype(np.float32) / 65535.0 * HEIGHT_SCALE_M
-    return np.array(Image.fromarray(raw, mode="F").resize((width, height), Image.BOX))
+    """Mittlere Oberflächenhöhe je Zelle; Meer und Binnengewässer auf Meereshöhe zählen als 0 m."""
+    return ebenen.to_grid(ebenen.surface_m(ebenen.read_heightmap()), width, height)
 
 
 def read_rules():
