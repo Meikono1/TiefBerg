@@ -1,0 +1,101 @@
+# Böden (lore/materialien_und_boeden.md Abschnitt 6, Verfahren lore/welt_konfiguration.md Abschnitt 11).
+# Eingabe von tools/boeden.py und zugleich Metadaten fürs Spiel. Der Layer main_soil in soils.bin enthält die
+# Position in soils (ab 1, 0 = Meer oder Binnengewässer).
+#
+# fertility: 0 (kein Boden) bis 5 (sehr fruchtbar). ph: Spanne [von, bis] aus
+#   STRONGLY_ACIDIC, ACIDIC, SLIGHTLY_ACIDIC, NEUTRAL, ALKALINE; variabel = [ACIDIC, ALKALINE]; Eis ohne pH.
+
+soils:
+  - { id: laterite, name_key: SOIL_LATERITE, fertility: 1, ph: [ACIDIC, ACIDIC], color: [175, 60, 35] }
+  - { id: tropical_red_earth, name_key: SOIL_TROPICAL_RED_EARTH, fertility: 2, ph: [ACIDIC, NEUTRAL], color: [200, 95, 60] }
+  - { id: vertisol, name_key: SOIL_VERTISOL, fertility: 3, ph: [NEUTRAL, ALKALINE], color: [70, 60, 55] }
+  - { id: desert, name_key: SOIL_DESERT, fertility: 1, ph: [ALKALINE, ALKALINE], color: [235, 205, 150] }
+  - { id: sand, name_key: SOIL_SAND, fertility: 1, ph: [ACIDIC, ALKALINE], color: [250, 230, 120] }
+  - { id: calcrete, name_key: SOIL_CALCRETE, fertility: 2, ph: [ALKALINE, ALKALINE], color: [225, 215, 190] }
+  - { id: saline, name_key: SOIL_SALINE, fertility: 1, ph: [ALKALINE, ALKALINE], color: [250, 250, 250] }
+  - { id: chestnut, name_key: SOIL_CHESTNUT, fertility: 3, ph: [NEUTRAL, ALKALINE], color: [150, 105, 65] }
+  - { id: black_earth, name_key: SOIL_BLACK_EARTH, fertility: 5, ph: [NEUTRAL, NEUTRAL], color: [35, 30, 30] }
+  - { id: terra_rossa, name_key: SOIL_TERRA_ROSSA, fertility: 3, ph: [NEUTRAL, ALKALINE], color: [190, 40, 40] }
+  - { id: rendzina, name_key: SOIL_RENDZINA, fertility: 2, ph: [ALKALINE, ALKALINE], color: [160, 150, 125] }
+  - { id: brown_earth, name_key: SOIL_BROWN_EARTH, fertility: 4, ph: [SLIGHTLY_ACIDIC, SLIGHTLY_ACIDIC], color: [125, 85, 45] }
+  - { id: red_yellow, name_key: SOIL_RED_YELLOW, fertility: 2, ph: [ACIDIC, ACIDIC], color: [225, 150, 60] }
+  - { id: podzol, name_key: SOIL_PODZOL, fertility: 1, ph: [STRONGLY_ACIDIC, STRONGLY_ACIDIC], color: [170, 165, 175] }
+  - { id: gley, name_key: SOIL_GLEY, fertility: 2, ph: [ACIDIC, ALKALINE], color: [90, 130, 135] }
+  - { id: bog, name_key: SOIL_BOG, fertility: 1, ph: [STRONGLY_ACIDIC, STRONGLY_ACIDIC], color: [55, 75, 50] }
+  - { id: permafrost, name_key: SOIL_PERMAFROST, fertility: 1, ph: [ACIDIC, ACIDIC], color: [150, 190, 210] }
+  - { id: alluvial, name_key: SOIL_ALLUVIAL, fertility: 5, ph: [NEUTRAL, NEUTRAL], color: [60, 160, 90] }
+  - { id: volcanic, name_key: SOIL_VOLCANIC, fertility: 5, ph: [SLIGHTLY_ACIDIC, SLIGHTLY_ACIDIC], color: [110, 40, 110] }
+  - { id: loess, name_key: SOIL_LOESS, fertility: 5, ph: [NEUTRAL, ALKALINE], color: [240, 200, 90] }
+  - { id: bare_rock, name_key: SOIL_BARE_ROCK, fertility: 0, ph: [ACIDIC, ALKALINE], color: [120, 120, 120] }
+  - { id: ice, name_key: SOIL_ICE, fertility: 0, ph: null, color: [245, 248, 252] }
+
+# 1. Zonaler Grundwert je Köppen-Klasse (Abschnitt 6.2). main_share: Anteil des Hauptbodens in Prozent, der Rest zu
+# gleichen Teilen auf die Nebenböden (O - Vorschlag). where: Nebenboden nur dort, sonst geht sein Anteil an den Hauptboden.
+#   DEPRESSION  aufgefüllte Senke im Gelände       CALCAREOUS  Kalkstein + Marmor ab 25 % Anteil
+#   SANDY   Sandstein ab 25 % Anteil
+#   MOIST Bodenfeuchte MOIST vorherrschend
+# main_if: { soil, where }: an Stellen mit der Bedingung ersetzt soil den Hauptboden (Nebenböden bleiben).
+# Schwarzerde „am feuchteren Rand“ bzw. „im Übergang zu BSk“ kommt aus transitions, nicht aus den Nebenböden.
+zonal:
+  main_share: 70
+  classes:
+    - { koeppen: [Af, Am], main: laterite, secondary: [{ soil: tropical_red_earth }] }
+    - { koeppen: [Aw, As], main: tropical_red_earth, secondary: [{ soil: vertisol }, { soil: laterite }] }
+    - { koeppen: [BWh], main: desert, secondary: [{ soil: sand }, { soil: calcrete }] }
+    - { koeppen: [BWk], main: desert, secondary: [{ soil: sand }, { soil: saline }] }
+    - { koeppen: [BSh], main: chestnut, secondary: [{ soil: calcrete }, { soil: tropical_red_earth }, { soil: sand }] }
+    - { koeppen: [BSk], main: chestnut, secondary: [] }
+    - { koeppen: [Csa, Csb, Csc], main: brown_earth, secondary: [{ soil: terra_rossa, where: CALCAREOUS }] }
+    - { koeppen: [Cwa], main: red_yellow, secondary: [{ soil: tropical_red_earth }] }
+    - { koeppen: [Cwb, Cwc], main: brown_earth, secondary: [{ soil: red_yellow }] }
+    # Cfa: ausgewaschene Rotgelberde, wo es dauerhaft feucht ist, sonst Braunerde (O - Vorschlag)
+    - { koeppen: [Cfa], main: brown_earth, main_if: { soil: red_yellow, where: MOIST }, secondary: [{ soil: red_yellow }] }
+    - { koeppen: [Cfb], main: brown_earth, secondary: [{ soil: podzol, where: SANDY }, { soil: gley }] }
+    - { koeppen: [Cfc], main: podzol, secondary: [{ soil: gley }, { soil: bog }] }
+    # Dfa: warme Sommer, Grasland mit tiefem Humus; wo es dauerhaft feucht ist, Wald und Braunerde (O - Vorschlag)
+    - { koeppen: [Dfa], main: black_earth, main_if: { soil: brown_earth, where: MOIST }, secondary: [{ soil: brown_earth }] }
+    - { koeppen: [Dsa, Dsb, Dwa, Dwb], main: brown_earth, secondary: [] }
+    - { koeppen: [Dfb], main: brown_earth, secondary: [{ soil: podzol }] }
+    - { koeppen: [Dsc, Dwc, Dfc], main: podzol, secondary: [{ soil: bog }, { soil: gley }] }
+    - { koeppen: [Dsd, Dwd, Dfd], main: podzol, secondary: [{ soil: permafrost }] }
+    - { koeppen: [ET], main: permafrost, secondary: [{ soil: bare_rock }, { soil: bog }] }
+    - { koeppen: [EF], main: ice, secondary: [] }
+
+# Übergangsstreifen: Zellen der Klassen in from bzw. to, die höchstens width_km / 2 von der jeweils anderen Seite
+# entfernt liegen, bekommen soil als Hauptboden (Abschnitt 6.2, Schwarzerde). width_km: O - Vorschlag.
+transitions:
+  - { soil: black_earth, from: [BSk], to: [Dfa, Dfb, Dwa, Dwb, Cfa, Cfb], width_km: 500 }
+
+# 2. Überschreibungen in fester Reihenfolge (Abschnitt 6.3). Jede Regel setzt ihren Boden auf einen Anteil der Zelle,
+# die übrigen Böden schrumpfen im selben Verhältnis. Die Stärken stehen in tools/boeden.py.
+overrides:
+  # Gestein: gilt, wo das vorherrschende Gestein der Zelle in rocks liegt; Anteil = Summe der Anteile von rocks × strength.
+  # koeppen/exclude_koeppen begrenzen die Regel aufs Klima, rooms/exclude_rooms auf Gesteinsräume. Rendzina, Vulkanboden
+  # und Vertisol nicht in Wüste und Eis (O - Vorschlag: brauchen Feuchte zur Bildung). Basalt verwittert zu tonreichem
+  # Vertisol; Vulkanboden entsteht nur aus frischer Asche um aktive und ruhende Vulkane und liegt darum darüber
+  # (near_volcanoes wie in materials.yaml: Anteil × Faktor der Nähe, T-124). Podsol auf Sandstein nur bei
+  # Bodenfeuchte MOIST.
+  rock:
+    - { rocks: [limestone, marble], soil: terra_rossa, koeppen: [Csa, Csb, Csc], strength: 1.0 }
+    - { rocks: [limestone, marble], soil: rendzina, exclude_koeppen: [Csa, Csb, Csc, BWh, BWk, ET, EF], strength: 1.0 }
+    - { rocks: [basalt], soil: vertisol, exclude_koeppen: [BWh, BWk, ET, EF], strength: 1.0 }
+    - { rocks: [basalt, andesite, tuff], soil: volcanic, near_volcanoes: { km: 60, states: [ACTIVE, DORMANT] }, exclude_koeppen: [BWh, BWk, ET, EF], strength: 1.0 }
+    - { rocks: [sandstone], soil: podzol, moisture: MOIST, strength: 0.5 }
+  # Windablagerungen (Abschnitt 6.3 Regel 2): Sandmeere auf cover Prozent der Fläche der Klassen (O - Vorschlag).
+  # TODO: Löss braucht die Windrichtung (T-039).
+  dunes: { soil: sand, koeppen: [BWh], cover: 25 }
+  water:
+    floodplain: alluvial          # entlang ganzjähriger Flüsse
+    wetland: gley                  # Feuchtgebietsanteil ...
+    wetland_cold: bog             # ... in kühlen Klassen
+    wetland_cold_koeppen: [Cfc, Dfb, Dfc, Dfd, Dsc, Dsd, Dwb, Dwc, Dwd, ET]
+    basin_salt: saline          # Senken mit Ende im Endsee oder in der Endsenke und Ufer der Endseen, in salt_koeppen
+    salt_koeppen: [BWh, BWk, BSh, BSk]
+    dry_river: sand           # entlang von Trockenflüssen
+  coast:
+    salt: saline                # flache Küsten in salt_koeppen
+    salt_koeppen: [BWh, BWk, BSh, BSk]
+    sand: sand                # flache Küsten über Sandstein oder im Becken
+  slope: bare_rock
+  high_mountains: bare_rock    # Zone Hochgebirge, fester Anteil
+  ice: { soil: ice, koeppen: [EF] }  # dazu der Gesteinsraum ICE_SHEET

@@ -2,12 +2,13 @@
 
 Regeln: lore/welt_konfiguration.md Abschnitt 10, Inhalte: lore/materialien_und_boeden.md Abschnitte 3 und 5.1.
 Quellen:
-  data/nature/materialien.yaml     Gesteinsanteile je Gesteinsraum und Regeln je Material (Kategorie GESTEIN, dazu Gips)
-  data/world/klimazonen.bin        Land, Meer, Binnengewässer
+  data/nature/materials.yaml     Gesteinsanteile je Gesteinsraum und Regeln je Material (Kategorie ROCK, dazu Gips)
+  data/world/climate_zones.bin     Land, Meer, Binnengewässer
   data/world/koeppen.bin           Köppen-Klassen (für Gips)
-  data/world/gesteinsraeume.bin    Gesteinsraum je Zelle (tools/gesteinsraeume.py)
+  data/world/rock_provinces.bin    Gesteinsraum je Zelle (tools/gesteinsraeume.py)
+  data/world/volcanoes.yaml        Vulkane für near_volcanoes (tools/vulkane.py, T-124)
 Ergebnis:
-  data/world/gestein.bin           Ebenen-Datei: Anteile am Grundgestein (Summe je Landzelle 255) und Vorkommen (0–255)
+  data/world/rocks.bin             Ebenen-Datei: Anteile am Grundgestein (Summe je Landzelle 255) und Vorkommen (0–255)
   lore/hauptgestein.png            vorherrschendes Gestein je Zelle
   lore/ebenen/gestein/<id>.png     ein Graustufenbild je Layer
 
@@ -26,32 +27,36 @@ import yaml
 
 import ebenen
 import vorkommen
+import vulkane
 
 log = logging.getLogger("gestein")
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC_MATERIALS = ROOT / "data" / "nature" / "materialien.yaml"
+SRC_MATERIALS = ROOT / "data" / "nature" / "materials.yaml"
 SRC_KOEPPEN_TABLE = ROOT / "data" / "world" / "koeppen.yaml"
-SRC_ROOM_TABLE = ROOT / "data" / "world" / "gesteinsraeume.yaml"
-OUT_NAME = "gestein.bin"
-OUT_MAGIC = b"TBGS"
+SRC_ROOM_TABLE = ROOT / "data" / "world" / "rock_provinces.yaml"
+OUT_NAME = "rocks.bin"
+OUT_MAGIC = b"TBRK"
 OUT_MAIN_IMAGE = ROOT / "lore" / "hauptgestein.png"
 CATEGORY = "gestein"
 
 # Annahmen (welt_konfiguration.md Abschnitt 10, O - Werte nach dem ersten Bild):
 ROOM_BLEND_SIGMA = 1.5        # weiche Übergänge zwischen Gesteinsräumen, in Zellen
-SHARE_NOISE_SIGMA = 8.0       # Strukturgröße der Anteilsschwankung, in Zellen
-SHARE_NOISE_STRENGTH = 0.5    # Anteil × exp(Stärke × Rauschen)
+# Schwankung der Anteile (Entscheidung 2026-12-06, T-136): größere, ruhigere Flecken, damit Gesteinsgebiete
+# zusammenhängen wie Granitkörper entlang der Gebirgsgürtel und Lagerstätten an Schwellen (Zinn) weniger vom Zufall
+# abhängen; vorher 8 Zellen und 0,5.
+SHARE_NOISE_SIGMA = 12.0      # Strukturgröße der Anteilsschwankung, in Zellen (rund 220 km)
+SHARE_NOISE_STRENGTH = 0.35   # Anteil × exp(Stärke × Rauschen)
 NOTABLE_SHARE = 0.10          # Abdeckung eines Anteils = Fläche, auf der er mindestens so groß ist
 GYPSUM_KOEPPEN = {"BWh", "BWk", "BSh", "BSk"}
 GYPSUM_INLAND_WATER_KM = 50.0
-CONTACT_GRANITE = 0.30        # Kontaktsaum im ALTGEBIRGE: Granit mindestens so viel ...
+CONTACT_GRANITE = 0.30        # Kontaktsaum im OLD_OROGEN: Granit mindestens so viel ...
 CONTACT_LIMESTONE = 0.10      # ... und Kalkstein mindestens so viel
 CONTACT_TO_MARBLE = 0.5       # Anteil des Kalksteins, der dort zu Marmor wird
 
 
 def read_names(path, field):
-    """ID → Schlüssel bzw. Code aus einer erzeugten Tabelle (koeppen.yaml, gesteinsraeume.yaml)."""
+    """ID → Schlüssel bzw. Code aus einer erzeugten Tabelle (koeppen.yaml, rock_provinces.yaml)."""
     if not path.is_file():
         raise FileNotFoundError(f"Quelle fehlt: {path}")
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -82,9 +87,14 @@ def read_materials(room_ids):
         for room in list((rule.get("rooms") or {}).keys()) + list(rule.get("source_rooms") or []):
             if room not in room_ids:
                 raise ValueError(f"{SRC_MATERIALS.name}: {material['id']}: unbekannter Gesteinsraum {room!r}")
+        if "near_volcanoes" in rule:
+            vulkane.check_near(rule["near_volcanoes"], f"{SRC_MATERIALS.name}: {material['id']}", sites=True)
+            if material.get("distribution") != "LOCALIZED":
+                raise ValueError(f"{SRC_MATERIALS.name}: {material['id']}: near_volcanoes braucht LOCALIZED "
+                                 "(die Fundorte sind die Vulkane)")
         if rule.get("source") and rule["source"] not in ids:
             raise ValueError(f"{SRC_MATERIALS.name}: {material['id']}: Quelle {rule['source']!r} fehlt")
-        if rule["kind"] == "occurrence" and material.get("distribution") not in set(vorkommen.NOISE_SIGMA) | {"PUNKTUELL"}:
+        if rule["kind"] == "occurrence" and material.get("distribution") not in set(vorkommen.NOISE_SIGMA) | {"LOCALIZED"}:
             raise ValueError(f"{SRC_MATERIALS.name}: {material['id']}: Verteilung {material.get('distribution')!r} "
                              "wird von tools/gestein.py nicht erzeugt")
     log.info("Materialien geladen: %d Anteile, %d Vorkommen", len(share_ids), len(materials) - len(share_ids))
@@ -128,12 +138,12 @@ def apply_conditions(shares, koeppen, koeppen_ids, rooms, room_ids, zones, land)
     near_lake = ebenen.wrapped_distance_km(zones == ebenen.INLAND_WATER_ZONE) <= GYPSUM_INLAND_WATER_KM
     no_gypsum = land & ~dry & ~near_lake
     log.info("Gips → Kalkstein außerhalb BW/BS und fern von Binnengewässern: %d Zellen",
-             int((no_gypsum & (shares["gips"] > 0)).sum()))
-    move_share(shares, "gips", "kalkstein", no_gypsum)
+             int((no_gypsum & (shares["gypsum"] > 0)).sum()))
+    move_share(shares, "gypsum", "limestone", no_gypsum)
 
-    contact = (rooms == room_ids["ALTGEBIRGE"]) & (shares["granit"] >= CONTACT_GRANITE) & (shares["kalkstein"] >= CONTACT_LIMESTONE)
+    contact = (rooms == room_ids["OLD_OROGEN"]) & (shares["granite"] >= CONTACT_GRANITE) & (shares["limestone"] >= CONTACT_LIMESTONE)
     log.info("Kontaktsaum Kalkstein/Granit im Altgebirge → Marmor: %d Zellen", int(contact.sum()))
-    move_share(shares, "kalkstein", "marmor", contact, CONTACT_TO_MARBLE)
+    move_share(shares, "limestone", "marble", contact, CONTACT_TO_MARBLE)
 
 
 def occurrence(material, layers, weights, target, land, area, ice):
@@ -150,22 +160,24 @@ def occurrence(material, layers, weights, target, land, area, ice):
                           for room, factor in rooms.items())
     else:
         suitability = source if source is not None else np.ones(land.shape)
-    rng = ebenen.seeded_rng(material["id"])
-    value = np.where(land & ~ice, suitability * vorkommen.distribution_noise(material["distribution"], land.shape, rng),
-                     0.0)
+    if "near_volcanoes" in rule:                           # Fundorte an den Vulkanen statt verstreuter Punkte
+        noise = vulkane.near_sites(rule["near_volcanoes"], land.shape, material["id"])
+    else:
+        noise = vorkommen.distribution_noise(material["distribution"], land.shape, ebenen.seeded_rng(material["id"]))
+    value = np.where(land & ~ice, suitability * noise, 0.0)
     return vorkommen.calibrate(material["id"], value, target, land, area)
 
 
 def build():
-    zones = ebenen.read_raster("klimazonen.bin", b"TBKZ")
+    zones = ebenen.read_raster("climate_zones.bin", b"TBCZ")
     land = ~np.isin(zones, list(ebenen.WATER_ZONES))
     koeppen = ebenen.read_raster("koeppen.bin", b"TBKP")
-    rooms = ebenen.read_raster("gesteinsraeume.bin", b"TBGR")
+    rooms = ebenen.read_raster("rock_provinces.bin", b"TBRP")
     koeppen_ids = read_names(SRC_KOEPPEN_TABLE, "code")
     room_ids = read_names(SRC_ROOM_TABLE, "key")
     materials, shares_table, targets = read_materials(room_ids)
     area = ebenen.cell_area_km2(*land.shape)
-    ice = rooms == room_ids["EISSCHILD"]
+    ice = rooms == room_ids["ICE_SHEET"]
 
     weights = room_weights(rooms, land, room_ids)
     share_ids = [m["id"] for m in materials if m["rule"]["kind"] == "share"]

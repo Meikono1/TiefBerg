@@ -1,8 +1,8 @@
 """Gemeinsame Hilfen der Natur-Ebenen (Gestein, Böden, Lagerstätten, Pflanzen; T-077).
 
 Formate und Regeln: lore/welt_konfiguration.md Abschnitt 8.
-  Einzelraster (klimazonen.bin, koeppen.bin, gesteinsraeume.bin …): Kennung, uint32 Version, Breite, Höhe, ein Byte je Zelle.
-  Ebenen-Datei (gestein.bin …): Kennung, uint32 Version, Breite, Höhe, Anzahl Layer, je Layer ID (uint16 Länge + UTF-8)
+  Einzelraster (climate_zones.bin, koeppen.bin, rock_provinces.bin …): Kennung, uint32 Version, Breite, Höhe, ein Byte je Zelle.
+  Ebenen-Datei (rocks.bin …): Kennung, uint32 Version, Breite, Höhe, Anzahl Layer, je Layer ID (uint16 Länge + UTF-8)
   und Länge der gepackten Daten, danach die Layer, je ein Byte je Zelle, einzeln mit zlib gepackt.
 """
 
@@ -21,13 +21,28 @@ ROOT = Path(__file__).resolve().parent.parent
 WORLD_DIR = ROOT / "data" / "world"
 LAYER_IMAGE_DIR = ROOT / "lore" / "ebenen"
 
-# Heightmap (welt_konfiguration.md Abschnitt 4): 16 Bit, Meeresspiegel bei Grauwert 0,3, Gipfel 8849 m über dem Meer
-# bei 1,0; dieselbe Skala gilt unter dem Meer. Einzige Quelle für Höhe, Küste und Meerestiefe (T-111).
-HEIGHTMAP = ROOT / "lore" / "Version 8 HM.png"
+# Heightmap (welt_konfiguration.md Abschnitt 4): 16 Bit, linear, Gipfel 8849 m über dem Meer bei Grauwert 1,0; dieselbe
+# Skala gilt unter dem Meer. Einzige Quelle für Höhe, Küste und Meerestiefe (T-111).
+HEIGHTMAP = ROOT / "lore" / "Version 11 HM.png"
 HEIGHTMAP_SIZE = (8192, 4096)
-SEA_LEVEL = 0.3
 PEAK_M = 8849.0
-M_PER_UNIT = PEAK_M / (1.0 - SEA_LEVEL)
+
+
+class Scale:
+    """Skala einer Heightmap-Fassung: Grauwert des Meeresspiegels; Meter je Grauwert-Einheit folgen aus dem Gipfel."""
+
+    def __init__(self, sea_level):
+        self.sea_level = sea_level
+        self.m_per_unit = PEAK_M / (1.0 - sea_level)
+        self.max_depth_m = sea_level * self.m_per_unit
+
+    def __repr__(self):
+        return f"Meeresspiegel {self.sea_level}, {self.m_per_unit:.0f} m je Einheit, bis {self.max_depth_m:.0f} m Tiefe"
+
+
+SCALE_TO_V9 = Scale(0.3)      # Version 6 bis 9: bis 3792 m Tiefe
+SCALE_V10 = Scale(0.5)        # ab Version 10 (T-121, auch Version 11): bis 8849 m Tiefe
+SCALE = SCALE_V10             # Skala von HEIGHTMAP
 # Raster der Weltdaten (Klimazonen, Flüsse, Natur-Ebenen), Abschnitt 8
 GRID_SIZE = (2160, 1080)
 
@@ -73,19 +88,38 @@ def label_wrapped(mask):
     return compact.reshape(-1)[labels], int(compact.max())
 
 
-def read_heightmap():
+def read_heightmap(path=HEIGHTMAP, scale=SCALE):
     """Heightmap in voller Auflösung als Meter über dem Meeresspiegel; Meer und Binnengewässer auf Meereshöhe sind
-    negativ (Tiefe), Land ist positiv. Angehobene Seen (z. B. Quellsee des Wüstenstroms) liegen als Seeboden über 0."""
-    if not HEIGHTMAP.is_file():
-        raise FileNotFoundError(f"Quelle fehlt: {HEIGHTMAP}")
-    raw = np.array(Image.open(HEIGHTMAP))
+    negativ (Tiefe), Land ist positiv. Angehobene Seen (z. B. Quellsee des Wüstenstroms) liegen als Seeboden über 0.
+    path, scale: nur die Erzeuger der Heightmap lesen eine frühere Fassung, alle anderen Werkzeuge HEIGHTMAP."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Quelle fehlt: {path}")
+    raw = np.array(Image.open(path))
     if raw.dtype != np.uint16 or raw.shape[::-1] != HEIGHTMAP_SIZE:
-        raise ValueError(f"{HEIGHTMAP.name}: {raw.dtype} {raw.shape[1]} × {raw.shape[0]} statt 16 Bit "
+        raise ValueError(f"{path.name}: {raw.dtype} {raw.shape[1]} × {raw.shape[0]} statt 16 Bit "
                          f"{HEIGHTMAP_SIZE[0]} × {HEIGHTMAP_SIZE[1]}")
-    meters = (raw.astype(np.float32) / 65535.0 - SEA_LEVEL) * M_PER_UNIT
-    log.info("Heightmap %s: höchster Punkt %.0f m, tiefster %.0f m, Land %.1f %% der Pixel", HEIGHTMAP.name,
+    meters = (raw.astype(np.float32) / 65535.0 - scale.sea_level) * scale.m_per_unit
+    log.info("Heightmap %s (%s): höchster Punkt %.0f m, tiefster %.0f m, Land %.1f %% der Pixel", path.name, scale,
              meters.max(), meters.min(), float((meters > 0).mean() * 100.0))
     return meters
+
+
+def meters_to_raw(meters, scale=SCALE):
+    """Meter → 16-Bit-Grauwert der Heightmap (Skala wie read_heightmap). Tiefer als scale.max_depth_m ist ein Fehler."""
+    if float(meters.min()) < -scale.max_depth_m - 1.0:
+        raise ValueError(f"Tiefster Punkt {float(meters.min()):.0f} m liegt unter der Skala ({scale})")
+    raw = np.round((scale.sea_level + meters / scale.m_per_unit) * 65535.0)
+    # Land bleibt Land und Wasser Wasser, auch wenn die Rundung auf die andere Seite des Meeresspiegels fiele.
+    sea_raw = scale.sea_level * 65535.0
+    raw = np.where(meters > 0.0, np.maximum(raw, np.floor(sea_raw) + 1.0), np.minimum(raw, np.ceil(sea_raw) - 1.0))
+    return np.clip(raw, 0, 65535).astype(np.uint16)
+
+
+def nearest_nonzero_full(values):
+    """Raster der Weltdaten auf volle Auflösung; jede Zelle mit 0 übernimmt den Wert der nächsten Zelle ungleich 0
+    (z. B. Gewässernummer für Wasserpixel der Heightmap, deren Küste feiner ist als das Raster)."""
+    _, (rows, cols) = ndimage.distance_transform_edt(values == 0, return_indices=True)
+    return np.array(Image.fromarray(values[rows, cols]).resize(HEIGHTMAP_SIZE, Image.NEAREST))
 
 
 def surface_m(meters):

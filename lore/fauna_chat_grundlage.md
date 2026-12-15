@@ -1,6 +1,6 @@
 # Tiefberg – Grundlage für die Fauna-Ausarbeitung im Chat
 
-Stand 2026-11-09. Zusammengefasst aus: `lore/Fauna.md`, Design-Referenz (`defines/ZivilisationArchitektur Design Referenz.md`), `lore/voelker/*.md`, `data/peoples/kulturen.yaml`, `lore/welt_konfiguration.md`, `lore/klima/Klima-und-Handel.md`, `lore/pflanzen.md`, `lore/materialien_und_boeden.md`, `lore/Magiesystem.md`.
+Stand 2026-11-09. Zusammengefasst aus: `lore/Fauna.md`, Design-Referenz (`defines/ZivilisationArchitektur Design Referenz.md`), `lore/voelker/*.md`, `data/peoples/cultures.yaml`, `lore/welt_konfiguration.md`, `lore/klima/Klima-und-Handel.md`, `lore/pflanzen.md`, `lore/materialien_und_boeden.md`, `lore/Magiesystem.md`.
 
 Diese Datei ist Kontext für ein Gespräch, kein Teil des Spiels. Ergebnis des Gesprächs soll eine überarbeitete `lore/Fauna.md` sein.
 
@@ -104,13 +104,13 @@ Du hilfst mir, die Tierwelt meines Spiels auszuarbeiten: welche prähistorischen
 
 | ID | Lage |
 | --- | --- |
-| `west_nord` | Westkontinent Nord |
-| `west_sued` | Westkontinent Süd |
-| `nordwest` | Nordwestland |
-| `ost_nord` | Ostkontinent Nord |
-| `ost_mitte` | Ostkontinent Mitte |
-| `ost_sued` | Ostkontinent Süd |
-| `suedost` | Südland mit den Ostinseln |
+| `west_north` | Westkontinent Nord |
+| `west_south` | Westkontinent Süd |
+| `northwest` | Nordwestland |
+| `east_north` | Ostkontinent Nord |
+| `east_center` | Ostkontinent Mitte |
+| `east_south` | Ostkontinent Süd |
+| `southeast` | Südland mit den Ostinseln |
 
 Pflanzen wachsen nur in ihrer Heimatregion, damit Handel lohnt. Nur eine kleine Grundflora wächst weltweit. Verwandte Formen gibt es als **Linien** mit eigener Variante je Region (z. B. Eiche West Nord ≠ Eiche Ost Süd: leicht anders, vielleicht giftig). Ähnliche Klimate bringen auf getrennten Landmassen ähnliche Formen aus verschiedenen Familien hervor (Konvergenz). Für Tiere ist das bisher nur als „West- und Ostform“ angedacht (Abschnitt 6).
 
@@ -452,7 +452,7 @@ YAML-Felder je Tier: `id`, `name` (Spieltext-Schlüssel), `vorbild`, `kategorien
   saison: { kropfmilch: brutzeit }   # Brutzeit im Kalender noch offen
 ```
 
-Zum Vergleich, wie Pflanzen beschrieben sind: Klima als Köppen-Code → Gewicht, Boden, Wasser-Kategorie (TROCKEN, FRISCH, FEUCHT, NASS, UFER, OASE, KUESTE, GEZEITEN, STEHEND), Höhe, Nutzung, Heimatregion(en), optional Linie. Tiere könnten dieselben Klima-, Wasser- und Regionsangaben nutzen, damit Verbreitung gleich berechnet wird.
+Zum Vergleich, wie Pflanzen beschrieben sind: Klima als Köppen-Code → Gewicht, Boden, Wasser-Kategorie (DRY, FRESH, MOIST, WET, RIVERBANK, OASIS, COAST, TIDAL, STANDING_WATER), Höhe, Nutzung, Heimatregion(en), optional Linie. Tiere könnten dieselben Klima-, Wasser- und Regionsangaben nutzen, damit Verbreitung gleich berechnet wird.
 
 ---
 

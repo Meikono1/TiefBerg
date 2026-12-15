@@ -14,12 +14,12 @@ namespace TiefBerg.Core;
 // TODO: Mod-Ordner zusätzlich einlesen, sobald es Modding gibt (Abschnitt 2)
 public static class WorldDataFiles
 {
-    private const string ZonesRaster = "res://data/world/klimazonen.bin";
-    private const string ZonesTable = "res://data/world/klimazonen.yaml";
-    private const string RiversRaster = "res://data/world/fluesse.bin";
-    private const string RiversTable = "res://data/world/fluesse.yaml";
-    private const string ProfilesFile = "res://data/peoples/lebensraum.yaml";
-    private const string CulturesFile = "res://data/peoples/kulturen.yaml";
+    private const string ZonesRaster = "res://data/world/climate_zones.bin";
+    private const string ZonesTable = "res://data/world/climate_zones.yaml";
+    private const string RiversRaster = "res://data/world/rivers.bin";
+    private const string RiversTable = "res://data/world/rivers.yaml";
+    private const string ProfilesFile = "res://data/peoples/habitats.yaml";
+    private const string CulturesFile = "res://data/peoples/cultures.yaml";
 
     private static readonly GameLogger Log = LogManager.GetLogger(nameof(WorldDataFiles));
 

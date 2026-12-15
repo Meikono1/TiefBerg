@@ -12,11 +12,11 @@ namespace TiefBerg.Data.World;
 // Defekte Dateien werden geloggt und abgelehnt; es gibt keinen Ersatz, weil die Welt ohne sie nicht entstehen kann.
 public sealed class GridRasterReader
 {
-    public const string ZonesMagic = "TBKZ";
-    public const string RiversMagic = "TBFL";
+    public const string ZonesMagic = "TBCZ";
+    public const string RiversMagic = "TBRV";
     public const string KoeppenMagic = "TBKP";
-    public const string RockRoomsMagic = "TBGR";
-    public const string TidesMagic = "TBGZ";
+    public const string RockProvincesMagic = "TBRP";
+    public const string TidesMagic = "TBTD";
 
     private const int SupportedVersion = 1;
     private const int HeaderLength = 16;

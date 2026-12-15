@@ -8,8 +8,8 @@ Regeln: lore/welt_konfiguration.md Abschnitt 7 (Seen).
   Boden ihrer Senke, die immer zählt (auch unter LAKE_MIN_DEPTH_M und LAKE_MIN_KM2); reicht der Zufluss, steigt der
   See darüber hinaus wie jeder andere (Entscheidung 2026-12-03, T-117).
 Ergebnis:
-  data/world/gewaesser.bin    Kopf + ein Byte je Zelle: 0 = Land, 1 = Ozean, ab 2 = Binnengewässer (Nummer in gewaesser.yaml)
-  data/world/gewaesser.yaml   je Binnengewässer: Art, Seespiegel, Fläche, Zu- und Abfluss
+  data/world/inland_waters.bin    Kopf + ein Byte je Zelle: 0 = Land, 1 = Ozean, ab 2 = Binnengewässer (Nummer in inland_waters.yaml)
+  data/world/inland_waters.yaml  je Binnengewässer: Art, Seespiegel, Fläche, Zu- und Abfluss
   lore/gewaesser.png          Land, Ozean und Binnengewässer nach Art
 """
 
@@ -24,9 +24,9 @@ import ebenen
 
 log = logging.getLogger("seen")
 
-OUT_NAME = "gewaesser.bin"
-MAGIC = b"TBGW"
-OUT_TABLE = ebenen.WORLD_DIR / "gewaesser.yaml"
+OUT_NAME = "inland_waters.bin"
+MAGIC = b"TBIW"
+OUT_TABLE = ebenen.WORLD_DIR / "inland_waters.yaml"
 OUT_IMAGE = ebenen.ROOT / "lore" / "gewaesser.png"
 
 LAND, OCEAN, FIRST_LAKE = 0, 1, 2
@@ -188,7 +188,7 @@ def raster(lakes, ocean):
 
 
 def write(lakes, ocean, area_km2):
-    """gewaesser.bin, gewaesser.yaml und lore/gewaesser.png."""
+    """inland_waters.bin, inland_waters.yaml und lore/gewaesser.png."""
     values = raster(lakes, ocean)
     height, width = values.shape
     path = ebenen.WORLD_DIR / OUT_NAME
@@ -232,7 +232,7 @@ def write(lakes, ocean, area_km2):
 
 
 def read_water(width, height):
-    """(ozean, binnengewaesser) aus gewaesser.bin; prüft das Raster."""
+    """(ozean, binnengewaesser) aus inland_waters.bin; prüft das Raster."""
     values = ebenen.read_raster(OUT_NAME, MAGIC)
     if values.shape != (height, width):
         raise ValueError(f"{OUT_NAME}: {values.shape[1]} × {values.shape[0]} statt {width} × {height}")
@@ -240,7 +240,7 @@ def read_water(width, height):
 
 
 def read_lake_levels():
-    """Nummer des Binnengewässers → Seespiegel in m aus gewaesser.yaml."""
+    """Nummer des Binnengewässers → Seespiegel in m aus inland_waters.yaml."""
     if not OUT_TABLE.is_file():
         raise FileNotFoundError(f"Quelle fehlt: {OUT_TABLE} (zuerst tools/fluesse.py ausführen)")
     data = yaml.safe_load(OUT_TABLE.read_text(encoding="utf-8")) or {}

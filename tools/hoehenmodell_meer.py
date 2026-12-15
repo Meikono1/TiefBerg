@@ -34,8 +34,8 @@ OUT_IMAGE = ebenen.ROOT / "lore" / "hoehenmodell_meer.png"
 WIDTH, HEIGHT = 8192, 4096
 
 PEAK_M = ebenen.PEAK_M                    # Gipfel über dem Meeresspiegel (Abschnitt 4, Export)
-SEA_LEVEL = ebenen.SEA_LEVEL              # Grauwert des Meeresspiegels, so im Editor einzustellen
-M_PER_UNIT = ebenen.M_PER_UNIT            # 12 641 m je Grauwert-Einheit, gilt über und unter dem Meer
+SEA_LEVEL = ebenen.SCALE_TO_V9.sea_level  # Grauwert des Meeresspiegels, so im Editor einzustellen
+M_PER_UNIT = ebenen.SCALE_TO_V9.m_per_unit  # 12 641 m je Grauwert-Einheit, gilt über und unter dem Meer
 MAX_DEPTH_M = SEA_LEVEL * M_PER_UNIT      # 3792 m bei Grauwert 0
 
 # Annahmen (O - Vorschlag, Abschnitt 4 Meeresboden): Startwerte für die Bearbeitung im Editor.

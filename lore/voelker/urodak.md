@@ -91,7 +91,7 @@ Die Zivilisation der Urodak ist noch nicht ausgearbeitet.
 - O - Metamorphose: Wovon abhängt, welche Form aus einer Larve wird, und wie neue Rassen als Daten hinzukommen (Neue Formen).
 - O - Lebendes Bauen: Gebäude wachsen, heilen und brauchen Unterhalt. Das gehört in das allgemeine Gebäudemodell als Eigenschaften, nicht in einen eigenen Bauweg (Abschnitt 9).
 - O - Ordnung, Nachbarn und Stellung zu den übrigen Völkern.
-- O - Verbreitung: Die Mittelpunkte liegen auf der Halbinsel im Südwesten des Westkontinents, dem früheren Gebiet der RODINI, um den Binnensee bei (−110, −32). Die Steppe im Norden passt schlecht zu Lurchen und bleibt Wildnis (`data/peoples/kulturen.yaml`, bitte prüfen).
+- O - Verbreitung: Die Mittelpunkte liegen auf der Halbinsel im Südwesten des Westkontinents, dem früheren Gebiet der RODINI, um den Binnensee bei (−110, −32). Die Steppe im Norden passt schlecht zu Lurchen und bleibt Wildnis (`data/peoples/cultures.yaml`, bitte prüfen).
 - O - Fauna: Mudmaw stammt von frühen Lurchen ab und widerspricht der Sperre für Lurche (`lore/Fauna.md`); bleibt vorerst stehen.
 - E - Pilze gehören nicht zu den Urodak; eine Pilzsymbiose ist gestrichen.
 - E - Wer mit wem Nachkommen haben kann, steht in der Reproduktionstabelle (Abschnitt 5, T-063).

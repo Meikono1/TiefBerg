@@ -1,4 +1,4 @@
-# Lebensraum-Profile: Eignung je Klimazone (Zonen-IDs aus data/world/klimazonen.yaml), 0 bis 1.
+# Lebensraum-Profile: Eignung je Klimazone (Zonen-IDs aus data/world/climate_zones.yaml), 0 bis 1.
 # Fehlende Zonen = 0. Mehrere Profile eines Volks nehmen je Zone den höheren Wert (lore/voelker/verbreitung.md).
 profiles:
   farmland: { 6: 1, 7: 1, 8: 1, 9: 0.8, 5: 0.5, 2: 0.5, 1: 0.3, 10: 0.3, 3: 0.1, 13: 0.15 }

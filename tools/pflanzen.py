@@ -3,18 +3,18 @@
 Regeln: lore/welt_konfiguration.md Abschnitt 12, Inhalte: lore/pflanzen.md.
   eignung = K(köppen) × B(boden) × W(wasser) × H(höhe) × Hang × Frost × Inselbonus × rauschen(startwert)
 Quellen:
-  data/nature/pflanzen.yaml        Pflanzen (Prüfung und Bodengewichte in tools/pflanzen_daten.py)
-  data/nature/boeden.yaml          Böden mit Fruchtbarkeit und pH
+  data/nature/plants.yaml          Pflanzen (Prüfung und Bodengewichte in tools/pflanzen_daten.py)
+  data/nature/soils.yaml           Böden mit Fruchtbarkeit und pH
   lore/regionen.yaml               Regionen (Heimat und Linien), Grenzen in lore/regionen_grenzen.png
-  data/world/klimazonen.bin        Land, Meer, Binnengewässer
+  data/world/climate_zones.bin     Land, Meer, Binnengewässer
   data/world/koeppen.bin           Köppen-Klassen
-  data/world/gesteinsraeume.bin    Eisschild
-  data/world/boeden.bin            Bodenanteile (tools/boeden.py)
-  data/world/bodenfeuchte.bin      Wasserkategorien (tools/boeden.py)
-  lore/Version 8 HM.png            Höhe und Hangneigung (ebenen.HEIGHTMAP)
+  data/world/rock_provinces.bin    Eisschild
+  data/world/soils.bin             Bodenanteile (tools/boeden.py)
+  data/world/soil_moisture.bin     Wasserkategorien (tools/boeden.py)
+  lore/Version 11 HM.png           Höhe und Hangneigung (ebenen.HEIGHTMAP)
   lore/world/climate-data/temperature_coldest_month   kältester Monat (frostfrei)
 Ergebnis:
-  data/world/pflanzen.bin          Ebenen-Datei: je Pflanze ein Layer (Linien je Region <id>_<region>),
+  data/world/plants.bin            Ebenen-Datei: je Pflanze ein Layer (Linien je Region <id>_<region>),
                                    0 = kein Vorkommen, 255 = beste Stelle dieser Pflanze
   lore/pflanzen_vielfalt.png       Anzahl Pflanzen je Zelle
   lore/regionen.png                Regionen mit ihren Grenzen
@@ -46,9 +46,9 @@ log = logging.getLogger("pflanzen")
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_KOEPPEN_TABLE = ROOT / "data" / "world" / "koeppen.yaml"
-SRC_ROOM_TABLE = ROOT / "data" / "world" / "gesteinsraeume.yaml"
-OUT_NAME = "pflanzen.bin"
-OUT_MAGIC = b"TBPF"
+SRC_ROOM_TABLE = ROOT / "data" / "world" / "rock_provinces.yaml"
+OUT_NAME = "plants.bin"
+OUT_MAGIC = b"TBPL"
 OUT_DIVERSITY_IMAGE = ROOT / "lore" / "pflanzen_vielfalt.png"
 OUT_REGION_IMAGE = ROOT / "lore" / "regionen.png"
 CATEGORY = "pflanzen"
@@ -56,10 +56,10 @@ CATEGORY = "pflanzen"
 # Annahmen (welt_konfiguration.md Abschnitt 12, O - Vorschlag):
 RIM_KM = 150.0                 # Randzone: Zellen anderer Klassen bis so weit von der Kernzone
 RIM_WEIGHT = 0.5
-# Feuchtestufen der Reihe nach; die Nachbarstufe einer passenden zählt abgeschwächt (TROCKEN-Pflanzen auch auf FRISCH).
-MOISTURE_ORDER = ["TROCKEN", "FRISCH", "FEUCHT", "NASS"]
+# Feuchtestufen der Reihe nach; die Nachbarstufe einer passenden zählt abgeschwächt (DRY-Pflanzen auch auf FRESH).
+MOISTURE_ORDER = ["DRY", "FRESH", "MOIST", "WET"]
 ADJACENT_WATER_WEIGHT = 0.5
-HANG_FULL_SLOPE = 0.008        # HANG: volles Gewicht ab diesem Gefälle (90 % des Landes liegen unter 0,9 %)
+HANG_FULL_SLOPE = 0.008        # SLOPE: volles Gewicht ab diesem Gefälle (90 % des Landes liegen unter 0,9 %)
 HANG_MIN_FACTOR = 0.25         # ... in der Ebene dieser Anteil
 FROST_LIMIT_C = 0.0            # frostfrei: kältester Monat darüber
 ISLAND_BONUS = 1.5             # bevorzugt Inseln: Landmassen unter gesteinsraeume.MAINLAND_MIN_KM2
@@ -67,7 +67,7 @@ NOISE_SIGMA = 8.0              # Strukturgröße des Rauschens in Zellen
 NOISE_AMPLITUDE = 0.3
 NOISE_RANGE = (0.4, 1.6)
 MIN_SUITABILITY = 0.05         # darunter kein Vorkommen
-BASIC_NEEDS = [("Nahrung", {"N"}), ("Holz oder Brennmaterial", {"H", "B"}), ("Faser", {"F"})]
+BASIC_NEEDS = [("Nahrung", {"FOOD"}), ("Holz oder Brennmaterial", {"WOOD", "FUEL"}), ("Faser", {"FIBER"})]
 DIVERSITY_BINS = [(0, (90, 90, 90)), (1, (120, 70, 50)), (6, (190, 150, 60)), (11, (210, 210, 90)),
                   (21, (130, 200, 90)), (31, (50, 160, 80)), (46, (20, 100, 60))]
 REGION_COLORS = [(220, 120, 80), (120, 170, 70), (230, 200, 90), (170, 110, 200), (230, 240, 250), (90, 200, 160),
@@ -95,7 +95,7 @@ def assign_regions(shape, regions):
 
 
 def load_grids(regions):
-    zones = ebenen.read_raster("klimazonen.bin", b"TBKZ")
+    zones = ebenen.read_raster("climate_zones.bin", b"TBCZ")
     height, width = zones.shape
     lake = zones == ebenen.INLAND_WATER_ZONE
     ocean = np.isin(zones, list(ebenen.WATER_ZONES)) & ~lake
@@ -103,7 +103,7 @@ def load_grids(regions):
     koeppen_ids = read_names(SRC_KOEPPEN_TABLE, "code")
     koeppen = ebenen.read_raster("koeppen.bin", b"TBKP")
     room_ids = read_names(SRC_ROOM_TABLE, "key")
-    ice = land & ((ebenen.read_raster("gesteinsraeume.bin", b"TBGR") == room_ids["EISSCHILD"])
+    ice = land & ((ebenen.read_raster("rock_provinces.bin", b"TBRP") == room_ids["ICE_SHEET"])
                   | (koeppen == koeppen_ids["EF"]))
     area = ebenen.cell_area_km2(height, width)
     region, lines = assign_regions((height, width), regions)
@@ -114,14 +114,14 @@ def load_grids(regions):
     index = np.flatnonzero(valid)
     flat = lambda values: np.ascontiguousarray(values.reshape(-1)[index])
     soils = pflanzen_daten.read_soils()
-    soil_layers = ebenen.read_layer_file("boeden.bin", b"TBBO")
-    moisture = ebenen.read_layer_file("bodenfeuchte.bin", b"TBBF")
+    soil_layers = ebenen.read_layer_file("soils.bin", b"TBSL")
+    moisture = ebenen.read_layer_file("soil_moisture.bin", b"TBSM")
     water = {}
     for category in pflanzen_daten.WATER_CATEGORIES:
         if category in moisture:
             water[category] = flat(moisture[category]).astype(np.float32) / 255.0
         else:
-            raise ValueError(f"bodenfeuchte.bin: Layer {category!r} fehlt (zuerst tools/boeden.py ausführen)")
+            raise ValueError(f"soil_moisture.bin: Layer {category!r} fehlt (zuerst tools/boeden.py ausführen)")
     elevation, slope = boeden.read_terrain(width, height)
     coldest = fluesse.read_climate(fluesse.CLIMATE_DATA / "temperature_coldest_month", width, height)
     return SimpleNamespace(
@@ -254,7 +254,7 @@ def build_layers(plants, grids, regions):
                     log.info("%s: kein Vorkommen in dieser Region, kein Layer", layer_id)
                     continue
             cover = float(area[present & land_cells].sum() / land_area * 100.0)
-            if "STEHEND" in plant.water:
+            if "STANDING_WATER" in plant.water:
                 log.info("%s: auf %d Zellen der Binnengewässer", layer_id, int((present & grids.is_lake).sum()))
             log.info("%s: Abdeckung %.2f %% des Landes, Maximum %.3f, Mittel %.3f, Schwellwert %.2f", layer_id,
                      cover, float(raw.max()), float(raw[present].mean()) if present.any() else 0.0, MIN_SUITABILITY)

@@ -1,0 +1,49 @@
+# Tektonische Platten (T-121): nach der Skizze des Entwicklers vom 2026-12-03, an den Polen, am Kartenrand
+# im Südosten und an der Kreuzung östlich der Zentralkette zu Dreierkreuzungen ergänzt (Vorschlag).
+# Regeln: lore/welt_konfiguration.md Abschnitt 4 (Meeresboden, Platten). Auswertung: tools/platten.py.
+# Abgleich mit den Gesteinsräumen (T-123, 2026-12-06): b07 vor die Westküste der Südhalbinsel gelegt (die Halbinsel
+# gehört zum Westkontinent), b23 auf die Achse des Grabenbruchs.
+#
+# 
+
+boundaries:
+  - { id: b01_west_nord_kurz, points: [[-155.8, 64.2], [-151.7, 59.2], [-148.3, 55.8]] }
+  - { id: b02_nordrand_westkontinent, points: [[-148.3, 55.8], [-141.7, 55.3], [-131.7, 55.0], [-113.3, 59.2], [-103.3, 63.0], [-93.3, 63.3], [-86.7, 66.7], [-80.0, 70.8]] }
+  - { id: b03_nordwest_pol_west, points: [[-155.8, 64.2], [-151.7, 71.7], [-146.7, 77.5], [-130.0, 80.0], [-110.0, 80.0]] }
+  - { id: b04_nordwest_pol_ost, points: [[-80.0, 70.8], [-86.7, 75.8], [-96.7, 78.7], [-110.0, 80.0]] }
+  - { id: b05_ueber_nordpol, points: [[-110.0, 80.0], [60.0, 80.0]] }
+  - { id: b06_westkordillere, points: [[-148.3, 55.8], [-150.8, 40.0], [-140.6, 26.7], [-138.4, 10.0], [-144.0, -3.3], [-136.7, -11.7], [-125.0, -17.5]] }
+  - { id: b07_westkueste_sued, points: [[-125.0, -17.5], [-128.5, -22.0], [-129.5, -26.0], [-120.5, -31.0], [-120.0, -36.0], [-119.0, -40.0], [-113.0, -45.0], [-108.0, -50.0], [-104.0, -55.0], [-97.0, -59.0], [-89.2, -62.5]] }
+  - { id: b08_westmeer_nord, points: [[-80.0, 70.8], [-63.3, 56.7], [-53.3, 48.3], [-48.3, 36.7], [-46.7, 26.7], [-41.7, 18.3], [-35.0, 10.0], [-28.3, 1.7]] }
+  - { id: b09_westmeer_quer, points: [[-28.3, 1.7], [-15.0, 3.0], [-3.3, 3.3], [10.0, 4.2]] }
+  - { id: b10_westmeer_sued, points: [[-28.3, 1.7], [-35.0, -5.0], [-41.7, -15.0], [-50.0, -26.7], [-60.0, -41.7], [-70.0, -53.3], [-80.0, -60.0], [-89.2, -62.5]] }
+  - { id: b11_suedwest_pol_ost, points: [[-89.2, -62.5], [-91.7, -70.0], [-98.3, -74.2], [-105.0, -75.0]] }
+  - { id: b12_suedwestmeer_west, points: [[-125.0, -17.5], [-133.3, -23.3], [-143.3, -35.0], [-153.3, -46.7], [-157.5, -54.2]] }
+  - { id: b13_suedwest_pol_west, points: [[-157.5, -54.2], [-146.7, -65.0], [-139.2, -75.0], [-125.0, -76.7], [-105.0, -75.0]] }
+  - { id: b14_ueber_suedpol, points: [[-105.0, -75.0], [38.0, -72.0]] }
+  - { id: b15_nordmeer_ost, points: [[27.5, 23.3], [36.7, 40.0], [46.7, 51.7], [51.7, 65.0], [53.3, 73.3], [60.0, 80.0]] }
+  - { id: b16_zentralkette_west, points: [[27.5, 23.3], [40.0, 30.0], [56.7, 33.0], [80.0, 31.7]] }
+  - { id: b17_nordland_ost, points: [[80.0, 31.7], [78.3, 43.3], [77.5, 53.3], [82.5, 70.0], [75.0, 76.7], [60.0, 80.0]] }
+  - { id: b18_zentralkette_mitte, points: [[80.0, 31.7], [90.0, 31.7]] }
+  - { id: b19_zentralkette_ost, points: [[90.0, 31.7], [95.0, 31.7], [120.0, 30.0], [151.7, 22.5], [166.7, 25.8], [176.7, 32.5], [-176.7, 35.8], [-170.0, 41.7], [-160.0, 54.2], [-155.8, 64.2]] }
+  - { id: b20_meerenge, points: [[27.5, 23.3], [26.3, 18.0]] }
+  - { id: b21_meerenge_sued, points: [[26.3, 18.0], [20.0, 10.8], [10.0, 4.2]] }
+  - { id: b22_suedanden, points: [[10.0, 4.2], [-4.3, -10.0], [-8.3, -23.3], [0.0, -43.3], [3.3, -56.7], [11.7, -70.0], [25.0, -72.5], [38.0, -72.0]] }
+  - { id: b23_grabenbruch, points: [[26.3, 18.0], [45.0, 13.3], [56.7, 10.0], [63.0, 4.0], [66.0, 0.0], [67.5, -7.0], [69.5, -13.0], [72.0, -20.0], [73.5, -27.0], [72.5, -31.7], [70.0, -48.3], [62.5, -63.3]] }
+  - { id: b24_ostmeer_west, points: [[90.0, 31.7], [95.0, 24.2], [103.3, 16.7], [120.0, 11.7], [130.0, 3.3], [136.7, -10.0], [140.0, -29.2]] }
+  - { id: b25_suedmeer_nord, points: [[62.5, -63.3], [75.0, -67.5], [90.0, -66.7], [106.7, -60.0], [118.3, -48.3], [128.3, -36.7], [140.0, -29.2]] }
+  - { id: b26_suedmeer_west, points: [[140.0, -29.2], [148.3, -36.7], [160.0, -40.8], [170.0, -42.5], [-175.0, -45.3], [-168.3, -47.5], [-157.5, -54.2]] }
+  - { id: b27_grabenbruch_sued, points: [[62.5, -63.3], [56.7, -70.0], [46.7, -72.5], [38.0, -72.0]] }
+
+plates:
+  - { id: nordwestinseln, short: "Nordwestinseln", name: "Platte der Nordwestinseln", seed: [-121.7, 70.0], azimuth_deg: 330, speed_cm_year: 1.0 }
+  - { id: westkontinent, short: "Westkontinent", name: "Westkontinent", seed: [-105.0, 15.0], azimuth_deg: 270, speed_cm_year: 2.5 }
+  - { id: nordmeer, short: "Nordmeer", name: "Nordmeer mit Nordwestland", seed: [-13.3, 40.0], azimuth_deg: 90, speed_cm_year: 1.5 }
+  - { id: nordland, short: "Nordland", name: "Nordland hinter der Zentralkette", seed: [66.7, 56.7], azimuth_deg: 0, speed_cm_year: 1.0 }
+  - { id: nordostmeer, short: "Nordostmeer", name: "Nordostmeer", seed: [128.3, 56.7], azimuth_deg: 200, speed_cm_year: 2.0 }
+  - { id: grosser_ozean, short: "Großer Ozean", name: "Großer Ozean", seed: [153.3, -10.0], azimuth_deg: 45, speed_cm_year: 7.0 }
+  - { id: suedmeer, short: "Südmeer", name: "Südmeer", seed: [103.3, -76.7], azimuth_deg: 180, speed_cm_year: 2.0 }
+  - { id: suedwestmeer, short: "Südwestmeer", name: "Südwestmeer", seed: [-130.0, -51.7], azimuth_deg: 75, speed_cm_year: 5.0 }
+  - { id: westmeer_sued, short: "Westmeer Süd", name: "Südliches Westmeer", seed: [-30.0, -35.0], azimuth_deg: 90, speed_cm_year: 4.0 }
+  - { id: ostkontinent_west, short: "Ostkont. West", name: "Ostkontinent westlich des Grabens", seed: [28.3, -18.3], azimuth_deg: 270, speed_cm_year: 2.0 }
+  - { id: ostkontinent_ost, short: "Ostkont. Ost", name: "Ostkontinent östlich des Grabens", seed: [95.0, -18.3], azimuth_deg: 15, speed_cm_year: 5.0 }

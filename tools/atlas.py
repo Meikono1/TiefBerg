@@ -2,13 +2,13 @@
 
 Regeln: lore/welt_konfiguration.md Abschnitt 13 (Atlas-Karte).
 Quellen:
-  lore/Version 8 HM.png            Heightmap (ebenen.HEIGHTMAP): Höhe, Meerestiefe, Reliefschattierung
-  data/world/landmaske.bin         Land und Wasser in voller Auflösung (tools/landmaske.py)
-  data/world/gewaesser.bin, .yaml  Ozean, Seen mit Seespiegel und Art (tools/fluesse.py, tools/seen.py)
+  lore/Version 11 HM.png           Heightmap (ebenen.HEIGHTMAP): Höhe, Meerestiefe, Reliefschattierung
+  data/world/landmask.bin          Land und Wasser in voller Auflösung (tools/landmaske.py)
+  data/world/inland_waters.bin, .yaml  Ozean, Seen mit Seespiegel und Art (tools/fluesse.py, tools/seen.py)
   data/world/koeppen.bin           Köppen-Klasse je Zelle, ergibt die Vegetationsfarbe (tools/klimazonen.py)
-  data/world/gesteinsraeume.bin    Eisschild weiß (tools/gesteinsraeume.py)
-  data/world/fluesse.bin           Größenklasse je Zelle (tools/fluesse.py)
-  data/world/fliessrichtung.bin    Abflussrichtung je Zelle, ergibt den Linienverlauf der Flüsse
+  data/world/rock_provinces.bin    Eisschild weiß (tools/gesteinsraeume.py)
+  data/world/rivers.bin            Größenklasse je Zelle (tools/fluesse.py)
+  data/world/flow_direction.bin    Abflussrichtung je Zelle, ergibt den Linienverlauf der Flüsse
 Ergebnis:
   lore/atlas.png                   8192 × 4096, ohne Gitter und Text (Zeichengrundlage)
   lore/atlas_gitter.png            dasselbe mit Gradnetz alle 10° und Gradzahlen am Rand
@@ -38,11 +38,11 @@ WIDTH, HEIGHT = ebenen.HEIGHTMAP_SIZE
 GRID_WIDTH, GRID_HEIGHT = ebenen.GRID_SIZE
 SCALE = WIDTH / GRID_WIDTH
 
-LANDMASK_NAME, LANDMASK_MAGIC = "landmaske.bin", b"TBLM"
+LANDMASK_NAME, LANDMASK_MAGIC = "landmask.bin", b"TBLM"
 KOEPPEN_NAME, KOEPPEN_MAGIC = "koeppen.bin", b"TBKP"
 KOEPPEN_TABLE = ebenen.WORLD_DIR / "koeppen.yaml"
-ROOMS_NAME, ROOMS_MAGIC = "gesteinsraeume.bin", b"TBGR"
-ICE_ROOM_ID = 10                       # EISSCHILD (data/world/gesteinsraeume.yaml)
+ROOMS_NAME, ROOMS_MAGIC = "rock_provinces.bin", b"TBRP"
+ICE_ROOM_ID = 10                       # ICE_SHEET (data/world/rock_provinces.yaml)
 
 # Annahmen (O - Vorschlag, Abschnitt 13): gedämpfte Vegetationsfarben je Köppen-Klasse
 ICE_COLOR = (240, 242, 245)
@@ -64,9 +64,12 @@ HIGH_LEGEND = [(1200, (165, 145, 105)), (1500, (155, 130, 98)), (3500, (138, 115
                (6000, (245, 245, 245)), (8849, (255, 255, 255))]
 # Meer nach Tiefe; flacher Anfang ohne harte Stufe am Schelfrand
 SEA_LEGEND = [(0, (132, 196, 224)), (100, (108, 176, 214)), (300, (78, 142, 196)), (1000, (52, 106, 170)),
-              (2000, (33, 73, 136)), (3000, (19, 46, 101)), (3792, (10, 26, 66))]
-LAKE_LEGEND = [(0, (112, 172, 212)), (60, (72, 132, 192)), (300, (46, 96, 162))]
-SALT_LAKE_LEGEND = [(0, (168, 212, 206)), (60, (122, 186, 186)), (300, (86, 150, 160))]
+              (2000, (33, 73, 136)), (3000, (19, 46, 101)), (4500, (12, 32, 78)), (6500, (6, 18, 50)),
+              (8849, (2, 8, 28))]
+LAKE_LEGEND = [(0, (112, 172, 212)), (60, (72, 132, 192)), (300, (46, 96, 162)), (800, (32, 72, 140)),
+               (1500, (20, 48, 110))]
+SALT_LAKE_LEGEND = [(0, (168, 212, 206)), (60, (122, 186, 186)), (300, (86, 150, 160)), (800, (60, 118, 135)),
+                    (1500, (40, 88, 110))]
 
 # Reliefschattierung: Licht aus Nordwest, 45° hoch; Höhe überhöht nach Glättung
 LIGHT_AZIMUTH_DEG, LIGHT_ALTITUDE_DEG = 315.0, 45.0
@@ -147,10 +150,7 @@ def read_lake_kinds():
 def water_ids():
     """Gewässernummer je Pixel (1 = Ozean, ab 2 Seen): Wasser der Landmaske übernimmt die Nummer der nächsten
     Wasserzelle des Rasters, weil die Küste der Heightmap feiner ist als das Raster."""
-    values = checked_grid(seen.OUT_NAME, seen.MAGIC)
-    water = values != seen.LAND
-    _, (rows, cols) = ndimage.distance_transform_edt(~water, return_indices=True)
-    return upscale(values[rows, cols], Image.NEAREST)
+    return ebenen.nearest_nonzero_full(checked_grid(seen.OUT_NAME, seen.MAGIC))
 
 
 def water_colors(meters, ids, water):

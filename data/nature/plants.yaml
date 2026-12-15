@@ -1,0 +1,298 @@
+# Pflanzen (lore/pflanzen.md Abschnitt 6 und 7, Verfahren lore/welt_konfiguration.md Abschnitt 12).
+# Eingabe von tools/pflanzen.py und zugleich Metadaten fürs Spiel. Liste noch nicht bestätigt (T-050).
+#
+# Felder (Abbildung der Standort-Angaben nach pflanzen.md Abschnitt 2, O - Vorschlag):
+#   growth        Wuchsform (pflanzen.md Abschnitt 2)
+#   climate       Köppen-Code → Gewicht (Kernzone 1, Randzone ergibt sich im Werkzeug) oder → Bedingungen nur in dieser
+#                 Klasse: { weight, water: [...], elevation_m: [von, bis], coast_km: N }. „(Rand)“, „(warm)“ → 0.5,
+#                 „(Gebirge)“, „(Hochland)“, „(Hang)“ → ab 1000 m, „(Hochgebirge)“ → ab 2500 m, „(küstennah)“ → coast_km.
+#   water         Wasserkategorien (pflanzen.md Abschnitt 3). Ohne Angabe in der Liste: FRESH und MOIST.
+#                 „DRY toleriert“ → DRY und FRESH; Pflanzen aus Abschnitt 6.14 haben zusätzlich OASIS.
+#   soil          prefer / tolerate / only / exclude (Boden-IDs aus soils.yaml). Kalk → rendzina, terra_rossa,
+#                 kalkkruste und ph [NEUTRAL, ALKALINE]; Fels → rohboden_fels; Moor → moor; Überschwemmungsflächen → auenboden.
+#   fertility     FERTILE („fruchtbar, nährstoffreich“) oder POOR („arm“, „auch arme Böden“)
+#   ph            [von, bis] aus STRONGLY_ACIDIC, ACIDIC, SLIGHTLY_ACIDIC, NEUTRAL, ALKALINE; „sauer“ → [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC]
+#   salt_tolerant true: wächst auch auf Salzboden
+#   terrain       SLOPE („Hang“);  drainage: GOOD („gut drainiert“ → kein Gley, kein Moor)
+#   frost_free    true: kältester Monat über 0 °C;  island_bonus: true („bevorzugt Inseln“)
+#   homeland      Regionen (lore/regionen.yaml), in denen die Pflanze von Natur aus wächst; sonst worldwide: true
+#                 (Grundflora, die niemand handelt). Genau eins von beiden. Anbau außerhalb der Heimat ist Sache der
+#                 Simulation (Design-Referenz Abschnitt 9), nicht dieser Ebene. Zuordnung Entwurf 2026-10-25 (T-091).
+#   line          true: eigene Variante je Region der Verbreitung, Layer <id>_<region>
+#   shade, fire_pioneer, fog   Schatten/Unterholz, Pionier auf Brandflächen, Nebel: im Werkzeug noch nicht wirksam (TODO)
+#   use           Nutzungscodes (pflanzen.md Abschnitt 4)
+#   fictional     true für erfundene Pflanzen (Abschnitt 7); active: false, solange sie nicht freigegeben sind
+
+plants:
+  # 6.1 Tropischer Regenwald
+  - { id: banana, name_key: PLANT_BANANA, growth: PERENNIAL, climate: { Af: 1, Am: 1 }, water: [FRESH, MOIST], fertility: FERTILE, homeland: [east_center, southeast], use: [FOOD, FIBER] }
+  - { id: taro, name_key: PLANT_TARO, growth: TUBER, climate: { Af: 1, Am: 1, Cfa: 1 }, water: [WET, RIVERBANK], homeland: [southeast], use: [FOOD] }
+  - { id: yam, name_key: PLANT_YAM, growth: TUBER, climate: { Af: 1, Am: 1, Aw: 1 }, water: [FRESH], homeland: [east_center], use: [FOOD, MEDICINE] }
+  - { id: cassava, name_key: PLANT_CASSAVA, growth: TUBER, climate: { Am: 1, Aw: 1 }, water: [FRESH], fertility: POOR, soil: { tolerate: [laterite] }, homeland: [west_north], use: [FOOD, POISON] }
+  - { id: breadfruit, name_key: PLANT_BREADFRUIT, growth: TREE, climate: { Af: 1, Am: 1 }, water: [MOIST], homeland: [southeast], use: [FOOD, WOOD, FIBER] }
+  - { id: coconut_palm, name_key: PLANT_COCONUT_PALM, growth: PALM, climate: { Af: 1, Am: 1, Aw: 1 }, water: [COAST], soil: { prefer: [sand] }, salt_tolerant: true, worldwide: true, use: [FOOD, OIL, FIBER, WOOD] }
+  - { id: sago_palm, name_key: PLANT_SAGO_PALM, growth: PALM, climate: { Af: 1 }, water: [WET], homeland: [southeast], use: [FOOD] }
+  - { id: oil_palm, name_key: PLANT_OIL_PALM, growth: PALM, climate: { Af: 1, Am: 1 }, water: [MOIST], homeland: [east_center], use: [OIL] }
+  - { id: cacao, name_key: PLANT_CACAO, growth: TREE, climate: { Af: 1 }, water: [MOIST], shade: true, homeland: [west_north], use: [FOOD, STIMULANT] }
+  - { id: pepper, name_key: PLANT_PEPPER, growth: CLIMBER, climate: { Af: 1, Am: 1 }, water: [MOIST], homeland: [southeast], use: [SPICE] }
+  - { id: clove, name_key: PLANT_CLOVE, growth: TREE, climate: { Af: 1 }, water: [MOIST], soil: { prefer: [volcanic] }, homeland: [southeast], use: [SPICE, MEDICINE] }
+  - { id: nutmeg, name_key: PLANT_NUTMEG, growth: TREE, climate: { Af: 1 }, water: [MOIST], soil: { prefer: [volcanic] }, island_bonus: true, homeland: [southeast], use: [SPICE] }
+  - { id: cinnamon, name_key: PLANT_CINNAMON, growth: TREE, climate: { Af: 1, Am: 1 }, water: [MOIST], homeland: [east_center], use: [SPICE] }
+  - { id: cardamom, name_key: PLANT_CARDAMOM, growth: PERENNIAL, climate: { Af: 1, Am: 1 }, water: [MOIST], terrain: SLOPE, shade: true, homeland: [east_center], use: [SPICE] }
+  - { id: ginger, name_key: PLANT_GINGER, growth: PERENNIAL, climate: { Af: 1, Am: 1, Aw: 1 }, water: [FRESH], homeland: [east_center], use: [SPICE, MEDICINE] }
+  - { id: turmeric, name_key: PLANT_TURMERIC, growth: PERENNIAL, climate: { Am: 1, Aw: 1 }, water: [FRESH], homeland: [east_center], use: [SPICE, DYE, MEDICINE] }
+  - { id: vanilla, name_key: PLANT_VANILLA, growth: CLIMBER, climate: { Af: 1 }, water: [MOIST], shade: true, homeland: [west_north], use: [SPICE] }
+  - { id: sugarcane, name_key: PLANT_SUGARCANE, growth: GRASS, climate: { Af: 1, Am: 1, Aw: 1, Cwa: 1 }, water: [MOIST, RIVERBANK], homeland: [southeast, east_center], use: [FOOD] }
+  - { id: rubber_tree, name_key: PLANT_RUBBER_TREE, growth: TREE, climate: { Af: 1 }, water: [MOIST], homeland: [east_center], use: [RESIN] }
+  - { id: kapok, name_key: PLANT_KAPOK, growth: TREE, climate: { Af: 1, Am: 1, Aw: 1 }, water: [FRESH], homeland: [east_center], use: [FIBER, OIL] }
+  - { id: abaca, name_key: PLANT_ABACA, growth: PERENNIAL, climate: { Af: 1 }, water: [MOIST], soil: { prefer: [volcanic] }, homeland: [southeast], use: [FIBER] }
+  - { id: rattan, name_key: PLANT_RATTAN, growth: PALM, climate: { Af: 1 }, water: [MOIST], shade: true, homeland: [southeast], use: [FIBER, WOOD] }
+  - { id: bamboo, name_key: PLANT_BAMBOO, growth: GRASS, climate: { Af: 1, Am: 1, Cfa: 1, Cwa: 1 }, water: [MOIST], homeland: [east_center, east_south], use: [WOOD, FIBER, PAPER, FOOD] }
+  - { id: teak, name_key: PLANT_TEAK, growth: TREE, climate: { Am: 1, Aw: 1 }, water: [FRESH], drainage: GOOD, homeland: [east_center], use: [WOOD] }
+  - { id: mahogany, name_key: PLANT_MAHOGANY, growth: TREE, climate: { Af: 1, Am: 1 }, water: [MOIST], homeland: [west_north], use: [WOOD] }
+  - { id: ebony, name_key: PLANT_EBONY, growth: TREE, climate: { Af: 1, Am: 1 }, water: [MOIST], homeland: [east_center], use: [WOOD] }
+  - { id: durian, name_key: PLANT_DURIAN, growth: TREE, climate: { Af: 1 }, water: [MOIST], homeland: [southeast], use: [FOOD] }
+  - { id: mangosteen, name_key: PLANT_MANGOSTEEN, growth: TREE, climate: { Af: 1 }, water: [MOIST], homeland: [southeast], use: [FOOD] }
+  - { id: jackfruit, name_key: PLANT_JACKFRUIT, growth: TREE, climate: { Af: 1, Am: 1 }, water: [MOIST], homeland: [east_center], use: [FOOD, WOOD] }
+  - { id: pineapple, name_key: PLANT_PINEAPPLE, growth: PERENNIAL, climate: { Am: 1, Aw: 1 }, water: [FRESH, MOIST], soil: { prefer: [sand] }, homeland: [west_north], use: [FOOD, FIBER] }
+  - { id: papaya, name_key: PLANT_PAPAYA, growth: TREE, climate: { Af: 1, Am: 1, Aw: 1 }, water: [FRESH], homeland: [west_north], use: [FOOD, MEDICINE] }
+  - { id: kola_nut, name_key: PLANT_KOLA_NUT, growth: TREE, climate: { Af: 1 }, water: [MOIST], homeland: [east_center], use: [STIMULANT] }
+  - { id: guarana, name_key: PLANT_GUARANA, growth: CLIMBER, climate: { Af: 1 }, water: [MOIST], homeland: [west_north], use: [STIMULANT] }
+  - { id: betel, name_key: PLANT_BETEL, growth: PALM, climate: { Af: 1, Am: 1 }, water: [MOIST], homeland: [east_center], use: [STIMULANT] }
+  - { id: kava, name_key: PLANT_KAVA, growth: SHRUB, climate: { Af: 1 }, water: [MOIST], island_bonus: true, homeland: [southeast], use: [STIMULANT, MEDICINE] }
+  - { id: raffia_palm, name_key: PLANT_RAFFIA_PALM, growth: PALM, climate: { Af: 1, Am: 1 }, water: [WET, RIVERBANK], homeland: [east_center], use: [FIBER] }
+  - { id: annatto, name_key: PLANT_ANNATTO, growth: SHRUB, climate: { Am: 1, Aw: 1 }, water: [FRESH], homeland: [west_north], use: [DYE, SPICE] }
+  - { id: arrow_poison_vine, name_key: PLANT_ARROW_POISON_VINE, growth: CLIMBER, climate: { Af: 1, Am: 1 }, water: [MOIST], homeland: [east_center], use: [POISON, MEDICINE] }
+
+  # 6.2 Savanne
+  - { id: sorghum, name_key: PLANT_SORGHUM, growth: CEREAL, climate: { Aw: 1, As: 1, BSh: 1 }, water: [DRY, FRESH], homeland: [east_center, east_south], use: [FOOD, FODDER] }
+  - { id: pearl_millet, name_key: PLANT_PEARL_MILLET, growth: CEREAL, climate: { Aw: 1, BSh: 1 }, water: [DRY], soil: { prefer: [sand] }, homeland: [west_south], use: [FOOD] }
+  - { id: finger_millet, name_key: PLANT_FINGER_MILLET, growth: CEREAL, climate: { Aw: 1, Cwb: 1 }, water: [FRESH], homeland: [east_center], use: [FOOD] }
+  - { id: floodplain_rice, name_key: PLANT_FLOODPLAIN_RICE, growth: CEREAL, climate: { Aw: 1 }, water: [RIVERBANK, WET], soil: { prefer: [alluvial] }, homeland: [west_south], use: [FOOD] }
+  - { id: cotton, name_key: PLANT_COTTON, growth: SHRUB, climate: { Aw: 1, Cfa: 1, BSh: { water: [OASIS, RIVERBANK] } }, water: [FRESH, OASIS], drainage: GOOD, homeland: [east_south], use: [FIBER, OIL] }
+  - { id: kenaf, name_key: PLANT_KENAF, growth: PERENNIAL, climate: { Aw: 1 }, water: [FRESH], homeland: [east_center], use: [FIBER, PAPER] }
+  - { id: baobab, name_key: PLANT_BAOBAB, growth: TREE, climate: { Aw: 1, BSh: 1 }, water: [DRY], homeland: [east_center], use: [FOOD, FIBER, MEDICINE] }
+  - { id: gum_acacia, name_key: PLANT_GUM_ACACIA, growth: TREE, climate: { Aw: 1, BSh: 1, BWh: { water: [OASIS] } }, water: [DRY, OASIS], worldwide: true, line: true, use: [RESIN, FODDER, WOOD] }
+  - { id: shea, name_key: PLANT_SHEA, growth: TREE, climate: { Aw: 1 }, water: [FRESH], homeland: [east_center], use: [OIL] }
+  - { id: peanut, name_key: PLANT_PEANUT, growth: LEGUME, climate: { Aw: 1, Cfa: 1 }, water: [FRESH, MOIST], soil: { prefer: [sand] }, homeland: [west_north], use: [FOOD, OIL] }
+  - { id: cowpea, name_key: PLANT_COWPEA, growth: LEGUME, climate: { Aw: 1, BSh: 1 }, water: [DRY], homeland: [west_south], use: [FOOD, FODDER] }
+  - { id: sesame, name_key: PLANT_SESAME, growth: PERENNIAL, climate: { Aw: 1, Cwa: 1, BSh: 1 }, water: [FRESH], homeland: [east_south], use: [OIL, FOOD] }
+  - { id: castor, name_key: PLANT_CASTOR, growth: SHRUB, climate: { Aw: 1, BSh: 1 }, water: [DRY, FRESH], homeland: [east_center], use: [OIL, POISON, MEDICINE] }
+  - { id: tamarind, name_key: PLANT_TAMARIND, growth: TREE, climate: { Aw: 1 }, water: [FRESH], homeland: [east_center], use: [FOOD, SPICE] }
+  - { id: palmyra_palm, name_key: PLANT_PALMYRA_PALM, growth: PALM, climate: { Aw: 1, As: 1 }, water: [DRY, FRESH], homeland: [east_center], use: [FOOD, PAPER, FIBER] }
+  - { id: cashew, name_key: PLANT_CASHEW, growth: TREE, climate: { Aw: 1 }, water: [FRESH, MOIST], soil: { prefer: [sand] }, fertility: POOR, homeland: [west_north], use: [FOOD, OIL] }
+  - { id: mango, name_key: PLANT_MANGO, growth: TREE, climate: { Aw: 1, Am: 1 }, water: [FRESH], homeland: [east_center], use: [FOOD, WOOD] }
+  - { id: indigo, name_key: PLANT_INDIGO, growth: SHRUB, climate: { Aw: 1, Cwa: 1 }, water: [FRESH], homeland: [east_south], use: [DYE] }
+  - { id: sisal, name_key: PLANT_SISAL, growth: SUCCULENT, climate: { As: 1, BSh: 1 }, water: [DRY], homeland: [west_south], use: [FIBER] }
+  - { id: maize, name_key: PLANT_MAIZE, growth: CEREAL, climate: { Aw: 1, Cfa: 1, Cwa: 1, Dfa: 1, BSh: { water: [RIVERBANK] } }, water: [FRESH, MOIST], fertility: FERTILE, homeland: [west_north], use: [FOOD, FODDER] }
+  - { id: elephant_grass, name_key: PLANT_ELEPHANT_GRASS, growth: GRASS, climate: { Aw: 1, Am: 1 }, water: [FRESH], homeland: [east_center], use: [FODDER, WOOD] }
+
+  # 6.3 Heiße Trockengebiete
+  - { id: date_palm, name_key: PLANT_DATE_PALM, growth: PALM, climate: { BWh: 1, BSh: 1 }, water: [OASIS], salt_tolerant: true, homeland: [east_center], use: [FOOD, FIBER, WOOD] }
+  - { id: agave, name_key: PLANT_AGAVE, growth: SUCCULENT, climate: { BSh: 1, BWh: 1, Csa: 1 }, water: [DRY], homeland: [west_north, west_south], use: [FIBER, FOOD, STIMULANT] }
+  # Wirt der Cochenille-Laus → roter Farbstoff
+  - { id: prickly_pear, name_key: PLANT_PRICKLY_PEAR, growth: SUCCULENT, climate: { BSh: 1, BWh: 1, Csa: 1 }, water: [DRY], homeland: [west_south], use: [FOOD, FODDER, DYE] }
+  # TODO: Nahrung oder Gift je Linie (pflanzen.md Abschnitt 8, Eigenschaften der Linien-Varianten)
+  - { id: columnar_cactus, name_key: PLANT_COLUMNAR_CACTUS, growth: SUCCULENT, climate: { BWh: 1, BSh: 1 }, water: [DRY], line: true, worldwide: true, use: [FOOD, POISON] }
+  - { id: jojoba, name_key: PLANT_JOJOBA, growth: SHRUB, climate: { BWh: 1, BSh: 1 }, water: [DRY], homeland: [west_south], use: [RESIN, OIL] }
+  - { id: creosote_bush, name_key: PLANT_CREOSOTE_BUSH, growth: SHRUB, climate: { BWh: 1 }, water: [DRY], homeland: [west_south], use: [MEDICINE] }
+  - { id: frankincense, name_key: PLANT_FRANKINCENSE, growth: TREE, climate: { BWh: 1, BSh: 1 }, water: [DRY], soil: { prefer: [bare_rock, rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], homeland: [east_center], use: [RESIN, MEDICINE] }
+  - { id: myrrh, name_key: PLANT_MYRRH, growth: SHRUB, climate: { BWh: 1, BSh: 1 }, water: [DRY], homeland: [east_center], use: [RESIN, MEDICINE] }
+  - { id: esparto, name_key: PLANT_ESPARTO, growth: GRASS, climate: { BSh: 1, BSk: 1, Csa: 1 }, water: [DRY], soil: { prefer: [rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], worldwide: true, use: [FIBER, PAPER] }
+  - { id: henna, name_key: PLANT_HENNA, growth: SHRUB, climate: { BWh: 1, BSh: 1, Aw: 1 }, water: [DRY, FRESH, OASIS], homeland: [east_center], use: [DYE] }
+  - { id: mesquite, name_key: PLANT_MESQUITE, growth: TREE, climate: { BSh: 1, BWh: 1 }, water: [OASIS], homeland: [west_south], use: [FOOD, WOOD, FODDER] }
+  - { id: aloe, name_key: PLANT_ALOE, growth: SUCCULENT, climate: { BSh: 1, BWh: 1, Aw: 1 }, water: [DRY], homeland: [east_south], use: [MEDICINE] }
+  - { id: tamarisk, name_key: PLANT_TAMARISK, growth: SHRUB, climate: { BWh: 1, BSh: 1, BWk: 1 }, water: [OASIS], salt_tolerant: true, worldwide: true, use: [WOOD, FUEL, FODDER] }
+  - { id: barley, name_key: PLANT_BARLEY, growth: CEREAL, climate: { BSh: 1, BSk: 1, Csa: 1, Csb: 1, Csc: 1, Dfb: 1, Cwb: 1 }, water: [DRY, FRESH, OASIS], salt_tolerant: true, homeland: [northwest, east_south], use: [FOOD, FODDER, STIMULANT] }
+  - { id: chickpea, name_key: PLANT_CHICKPEA, growth: LEGUME, climate: { Csa: 1, BSh: 1 }, water: [DRY, FRESH], homeland: [east_south], use: [FOOD] }
+  - { id: oleander, name_key: PLANT_OLEANDER, growth: SHRUB, climate: { Csa: 1, Csb: 1, Csc: 1, BSh: 1 }, water: [OASIS], homeland: [east_center], use: [POISON] }
+  # Küstenwüste mit Nebel: COAST in BWh (pflanzen.md Abschnitt 2); keine Nutzung, Kuriosität
+  - { id: welwitschia, name_key: PLANT_WELWITSCHIA, growth: SUCCULENT, climate: { BWh: 1 }, water: [COAST], fog: true, homeland: [west_south], use: [] }
+
+  # 6.4 Kalte Trockengebiete
+  - { id: hemp, name_key: PLANT_HEMP, growth: PERENNIAL, climate: { BSk: 1, Dfa: 1, Dfb: 1, Cfa: 1, Csa: 1, Csb: 1, Csc: 1 }, water: [FRESH, MOIST], fertility: FERTILE, homeland: [east_north], use: [FIBER, PAPER, OIL, STIMULANT, MEDICINE] }
+  - { id: kendyr, name_key: PLANT_KENDYR, growth: PERENNIAL, climate: { BSk: 1, BWk: 1 }, water: [RIVERBANK], salt_tolerant: true, homeland: [east_north], use: [FIBER, MEDICINE] }
+  - { id: feather_grass, name_key: PLANT_FEATHER_GRASS, growth: GRASS, climate: { BSk: 1 }, water: [DRY, FRESH], soil: { prefer: [black_earth, chestnut] }, worldwide: true, use: [FODDER] }
+  - { id: wormwood, name_key: PLANT_WORMWOOD, growth: DWARF_SHRUB, climate: { BSk: 1, BWk: 1 }, water: [DRY], worldwide: true, use: [MEDICINE, SPICE, STIMULANT] }
+  - { id: saxaul, name_key: PLANT_SAXAUL, growth: SHRUB, climate: { BWk: 1 }, water: [DRY], soil: { prefer: [sand] }, salt_tolerant: true, homeland: [east_north, east_south], use: [FUEL, WOOD] }
+  - { id: ephedra, name_key: PLANT_EPHEDRA, growth: SHRUB, climate: { BWk: 1, BSk: 1, ET: { elevation_m: [1000, null] } }, water: [DRY], homeland: [east_north], use: [MEDICINE, STIMULANT] }
+  # TODO: „Gebirge“ als Standort ohne Klassenbezug kennt das Format nicht (pflanzen.md 6.4)
+  - { id: sea_buckthorn, name_key: PLANT_SEA_BUCKTHORN, growth: SHRUB, climate: { BSk: 1, Dfb: 1 }, water: [FRESH, MOIST], soil: { prefer: [sand] }, homeland: [northwest], use: [FOOD, MEDICINE] }
+  - { id: wild_apple, name_key: PLANT_WILD_APPLE, growth: TREE, climate: { BSk: { elevation_m: [1000, null] }, Dfa: 1 }, water: [FRESH], homeland: [east_north], use: [FOOD] }
+  - { id: pistachio, name_key: PLANT_PISTACHIO, growth: TREE, climate: { BSk: 1, Csa: 1 }, water: [DRY], homeland: [east_south], use: [FOOD, RESIN] }
+  - { id: almond, name_key: PLANT_ALMOND, growth: TREE, climate: { BSk: 1, Csa: 1, Csb: 1, Csc: 1 }, water: [DRY, FRESH], homeland: [east_south], use: [FOOD, OIL] }
+  - { id: alfalfa, name_key: PLANT_ALFALFA, growth: LEGUME, climate: { BSk: 1, Csa: 1, Csb: 1, Csc: 1, Dfa: 1 }, water: [FRESH], homeland: [west_north], use: [FODDER] }
+  - { id: rhubarb, name_key: PLANT_RHUBARB, growth: PERENNIAL, climate: { BSk: { elevation_m: [1000, null] }, Dwb: 1 }, water: [FRESH], homeland: [east_north], use: [MEDICINE] }
+  - { id: wheat, name_key: PLANT_WHEAT, growth: CEREAL, climate: { BSk: 1, Csa: 1, Csb: 1, Csc: 1, Cfb: 1, Dfa: 1 }, water: [FRESH, MOIST], soil: { prefer: [black_earth, loess] }, homeland: [northwest], use: [FOOD] }
+  - { id: saffron, name_key: PLANT_SAFFRON, growth: TUBER, climate: { BSk: 1, Csa: 1 }, water: [DRY], drainage: GOOD, homeland: [east_north], use: [SPICE, DYE, MEDICINE] }
+  - { id: melon, name_key: PLANT_MELON, growth: CLIMBER, climate: { BSk: 1, BSh: 1 }, water: [RIVERBANK, OASIS], homeland: [east_center], use: [FOOD] }
+
+  # 6.5 Mediterran
+  - { id: olive, name_key: PLANT_OLIVE, growth: TREE, climate: { Csa: 1, Csb: 1 }, water: [DRY], soil: { prefer: [rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], homeland: [northwest], use: [OIL, FOOD, WOOD] }
+  - { id: grapevine, name_key: PLANT_GRAPEVINE, growth: CLIMBER, climate: { Csa: 1, Csb: 1, Cfa: 1, Cfb: 0.5 }, water: [FRESH, MOIST], soil: { prefer: [terra_rossa] }, terrain: SLOPE, homeland: [northwest, southeast], use: [FOOD, STIMULANT] }
+  - { id: fig, name_key: PLANT_FIG, growth: TREE, climate: { Csa: 1, BSh: 1 }, water: [DRY, FRESH], homeland: [east_center], use: [FOOD] }
+  - { id: pomegranate, name_key: PLANT_POMEGRANATE, growth: SHRUB, climate: { Csa: 1, BSk: 1 }, water: [DRY, FRESH], homeland: [east_south], use: [FOOD, DYE] }
+  - { id: carob, name_key: PLANT_CAROB, growth: TREE, climate: { Csa: 1 }, water: [FRESH, MOIST], soil: { prefer: [rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], homeland: [northwest], use: [FOOD, FODDER] }
+  # außerdem Kork
+  - { id: cork_oak, name_key: PLANT_CORK_OAK, growth: TREE, climate: { Csa: 1, Csb: 1 }, water: [FRESH, MOIST], soil: { prefer: [sand] }, ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [northwest], use: [WOOD] }
+  - { id: bay_laurel, name_key: PLANT_BAY_LAUREL, growth: TREE, climate: { Csa: 1, Cfa: 1 }, water: [FRESH], homeland: [northwest], use: [SPICE] }
+  - { id: rosemary_thyme, name_key: PLANT_ROSEMARY_THYME, growth: DWARF_SHRUB, climate: { Csa: 1, Csb: 1 }, water: [FRESH, MOIST], soil: { prefer: [rendzina, terra_rossa, calcrete, bare_rock] }, ph: [NEUTRAL, ALKALINE], homeland: [northwest], use: [SPICE, MEDICINE] }
+  - { id: lavender, name_key: PLANT_LAVENDER, growth: DWARF_SHRUB, climate: { Csa: 1, Csb: 1 }, water: [FRESH, MOIST], soil: { prefer: [rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], homeland: [west_north], use: [MEDICINE, OIL] }
+  - { id: flax, name_key: PLANT_FLAX, growth: PERENNIAL, climate: { Csa: 1, Csb: 1, Csc: 1, Cfb: 1, Dfb: 1 }, water: [FRESH], fertility: FERTILE, homeland: [northwest], use: [FIBER, PAPER, OIL] }
+  - { id: dwarf_fan_palm, name_key: PLANT_DWARF_FAN_PALM, growth: PALM, climate: { Csa: 1 }, water: [DRY], homeland: [northwest], use: [FIBER] }
+  - { id: lentil, name_key: PLANT_LENTIL, growth: LEGUME, climate: { Csa: 1, Csb: 1, Csc: 1, BSk: 1 }, water: [DRY, FRESH], homeland: [east_south], use: [FOOD] }
+  - { id: cypress, name_key: PLANT_CYPRESS, growth: TREE, climate: { Csa: 1, Csb: 1 }, water: [DRY, FRESH], homeland: [east_south], use: [WOOD] }
+  - { id: stone_pine, name_key: PLANT_STONE_PINE, growth: TREE, climate: { Csa: 1 }, water: [FRESH, MOIST], soil: { prefer: [sand] }, homeland: [northwest], use: [FOOD, WOOD, RESIN] }
+  - { id: caper, name_key: PLANT_CAPER, growth: SHRUB, climate: { Csa: 1, BSh: 1 }, water: [FRESH, MOIST], soil: { prefer: [bare_rock] }, homeland: [east_south], use: [SPICE] }
+  - { id: mastic, name_key: PLANT_MASTIC, growth: SHRUB, climate: { Csa: 1 }, water: [DRY], homeland: [west_north], use: [RESIN] }
+  - { id: madder, name_key: PLANT_MADDER, growth: PERENNIAL, climate: { Csa: 1, Csb: 1, Csc: 1, Cfb: 1, BSk: 1 }, water: [FRESH], homeland: [northwest], use: [DYE] }
+  # roter Farbstoff über eine Schildlaus
+  - { id: kermes_oak, name_key: PLANT_KERMES_OAK, growth: SHRUB, climate: { Csa: 1 }, water: [DRY], homeland: [east_south], use: [DYE] }
+
+  # 6.6 Feuchte und wintertrockene Subtropen
+  - { id: rice, name_key: PLANT_RICE, growth: CEREAL, climate: { Cwa: 1, Cfa: 1, Am: 1, Aw: 1 }, water: [WET, RIVERBANK], soil: { prefer: [alluvial] }, homeland: [east_north, east_south], use: [FOOD, PAPER, STIMULANT] }
+  - { id: tea, name_key: PLANT_TEA, growth: SHRUB, climate: { Cfa: 1, Cwa: 1, Cwb: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], terrain: SLOPE, homeland: [east_north], use: [STIMULANT, MEDICINE] }
+  # Futter der Seidenraupe → Faser
+  - { id: white_mulberry, name_key: PLANT_WHITE_MULBERRY, growth: TREE, climate: { Cfa: 1, Cwa: 1, Csa: 1, Dfa: 1 }, water: [FRESH], homeland: [east_north], use: [FODDER, FOOD] }
+  - { id: paper_mulberry, name_key: PLANT_PAPER_MULBERRY, growth: SHRUB, climate: { Cfa: 1, Cwa: 1, Af: 1, Am: 1 }, water: [FRESH], homeland: [east_north], use: [PAPER, FIBER] }
+  - { id: mitsumata, name_key: PLANT_MITSUMATA, growth: SHRUB, climate: { Cfa: 1, Cwb: 1 }, water: [FRESH, MOIST], shade: true, homeland: [east_north], use: [PAPER] }
+  - { id: ramie, name_key: PLANT_RAMIE, growth: PERENNIAL, climate: { Cfa: 1, Cwa: 1 }, water: [MOIST], homeland: [east_south], use: [FIBER] }
+  - { id: jute, name_key: PLANT_JUTE, growth: PERENNIAL, climate: { Cwa: 1, Am: 1 }, water: [RIVERBANK, WET], soil: { prefer: [alluvial] }, homeland: [east_center], use: [FIBER] }
+  - { id: citrus, name_key: PLANT_CITRUS, growth: TREE, climate: { Cfa: 1, Cwa: 1, Csa: 1 }, water: [FRESH, MOIST], frost_free: true, homeland: [east_south], use: [FOOD, MEDICINE] }
+  - { id: peach_apricot, name_key: PLANT_PEACH_APRICOT, growth: TREE, climate: { Cfa: 1, Cwa: 1, Dfa: 1, BSk: 1 }, water: [FRESH], homeland: [east_north], use: [FOOD] }
+  - { id: lychee, name_key: PLANT_LYCHEE, growth: TREE, climate: { Cwa: 1 }, water: [FRESH], homeland: [east_south], use: [FOOD] }
+  - { id: soybean, name_key: PLANT_SOYBEAN, growth: LEGUME, climate: { Cfa: 1, Cwa: 1, Dfa: 1, Dwa: 1 }, water: [FRESH], homeland: [east_north], use: [FOOD, OIL] }
+  - { id: camphor_tree, name_key: PLANT_CAMPHOR_TREE, growth: TREE, climate: { Cfa: 1 }, water: [MOIST], homeland: [east_north], use: [MEDICINE, RESIN, WOOD] }
+  - { id: lacquer_tree, name_key: PLANT_LACQUER_TREE, growth: TREE, climate: { Cfa: 1, Cwa: 1, Dwa: 1 }, water: [FRESH], homeland: [east_north], use: [RESIN, POISON] }
+  - { id: tung_tree, name_key: PLANT_TUNG_TREE, growth: TREE, climate: { Cfa: 1, Cwa: 1 }, water: [FRESH], homeland: [southeast], use: [OIL] }
+  - { id: ginkgo, name_key: PLANT_GINKGO, growth: TREE, climate: { Cfa: 1, Dfa: 1 }, water: [FRESH], homeland: [east_north], use: [FOOD, MEDICINE] }
+  - { id: kudzu, name_key: PLANT_KUDZU, growth: CLIMBER, climate: { Cfa: 1 }, water: [FRESH], homeland: [east_north], use: [FIBER, FOOD, MEDICINE] }
+  - { id: sweet_potato, name_key: PLANT_SWEET_POTATO, growth: TUBER, climate: { Cfa: 1, Cwa: 1, Aw: 1, Am: 1 }, water: [FRESH, MOIST], soil: { prefer: [sand] }, homeland: [west_north, southeast], use: [FOOD] }
+  - { id: tobacco, name_key: PLANT_TOBACCO, growth: PERENNIAL, climate: { Cfa: 1, Cwa: 1, Aw: 1 }, water: [FRESH, MOIST], fertility: FERTILE, homeland: [west_north], use: [STIMULANT, POISON] }
+  - { id: bald_cypress, name_key: PLANT_BALD_CYPRESS, growth: TREE, climate: { Cfa: 1 }, water: [WET], homeland: [west_north], use: [WOOD] }
+  - { id: pecan, name_key: PLANT_PECAN, growth: TREE, climate: { Cfa: 1, Dfa: 1 }, water: [RIVERBANK], soil: { prefer: [alluvial] }, homeland: [west_north], use: [FOOD, WOOD] }
+  - { id: paperbark, name_key: PLANT_PAPERBARK, growth: TREE, climate: { Cfa: 1, Aw: 1, Am: 1 }, water: [WET, RIVERBANK], homeland: [southeast], use: [PAPER, MEDICINE, OIL] }
+  - { id: eucalyptus, name_key: PLANT_EUCALYPTUS, growth: TREE, climate: { Cfa: 1, Cfb: 1, Aw: 1, BSh: 1 }, water: [DRY, FRESH], fertility: POOR, homeland: [southeast], use: [WOOD, MEDICINE, OIL] }
+
+  # 6.7 Ozeanisch gemäßigt
+  - { id: oak, name_key: PLANT_OAK, growth: TREE, climate: { Cfb: 1, Cfa: 1, Dfa: 1, Dfb: 1, Csa: 1, Csb: 1, Csc: 1 }, water: [FRESH, MOIST], soil: { prefer: [brown_earth] }, worldwide: true, line: true, use: [WOOD, FODDER, RESIN] }
+  - { id: beech, name_key: PLANT_BEECH, growth: TREE, climate: { Cfb: 1, Dfb: 1 }, water: [FRESH, MOIST], soil: { prefer: [rendzina, brown_earth] }, homeland: [northwest], use: [WOOD, FODDER] }
+  - { id: ash, name_key: PLANT_ASH, growth: TREE, climate: { Cfb: 1, Dfb: 1 }, water: [FRESH], homeland: [west_north], use: [WOOD] }
+  - { id: elm, name_key: PLANT_ELM, growth: TREE, climate: { Cfb: 1, Dfa: 1 }, water: [FRESH], homeland: [east_north], use: [WOOD, FIBER] }
+  - { id: yew, name_key: PLANT_YEW, growth: TREE, climate: { Cfb: 1, Csb: 1 }, water: [FRESH, MOIST], soil: { prefer: [rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], homeland: [west_north], use: [WOOD, POISON, MEDICINE] }
+  - { id: hazel, name_key: PLANT_HAZEL, growth: SHRUB, climate: { Cfb: 1, Dfb: 1 }, water: [FRESH], homeland: [northwest, east_south], use: [FOOD, WOOD] }
+  - { id: nettle, name_key: PLANT_NETTLE, growth: PERENNIAL, climate: { Cfb: 1, Dfb: 1, Cfa: 1 }, water: [FRESH, MOIST], soil: { prefer: [alluvial] }, fertility: FERTILE, worldwide: true, use: [FIBER, FOOD, DYE, MEDICINE] }
+  - { id: woad, name_key: PLANT_WOAD, growth: PERENNIAL, climate: { Cfb: 1, Dfb: 1 }, water: [FRESH], homeland: [northwest], use: [DYE] }
+  - { id: weld, name_key: PLANT_WELD, growth: PERENNIAL, climate: { Cfb: 1, Csa: 1, Csb: 1, Csc: 1 }, water: [FRESH, MOIST], soil: { prefer: [rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], homeland: [west_north], use: [DYE] }
+  - { id: oats, name_key: PLANT_OATS, growth: CEREAL, climate: { Cfb: 1, Dfb: 1 }, water: [FRESH, MOIST], homeland: [west_north], use: [FOOD, FODDER] }
+  - { id: rye, name_key: PLANT_RYE, growth: CEREAL, climate: { Cfb: 1, Dfb: 1, Dfc: 0.5 }, water: [FRESH, MOIST], soil: { prefer: [sand] }, ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [northwest], use: [FOOD] }
+  - { id: cabbage_turnip, name_key: PLANT_CABBAGE_TURNIP, growth: PERENNIAL, climate: { Cfb: 1, Dfb: 1 }, water: [FRESH], homeland: [northwest], use: [FOOD, FODDER] }
+  - { id: pea_field_bean, name_key: PLANT_PEA_FIELD_BEAN, growth: LEGUME, climate: { Cfb: 1, Dfb: 1, Csa: 1, Csb: 1, Csc: 1 }, water: [FRESH], homeland: [east_north], use: [FOOD, FODDER] }
+  - { id: apple_pear, name_key: PLANT_APPLE_PEAR, growth: TREE, climate: { Cfb: 1, Dfb: 1, Dfa: 1 }, water: [FRESH], homeland: [northwest], use: [FOOD] }
+  - { id: hops, name_key: PLANT_HOPS, growth: CLIMBER, climate: { Cfb: 1, Dfb: 1 }, water: [RIVERBANK], homeland: [northwest], use: [MEDICINE, STIMULANT] }
+  - { id: heather, name_key: PLANT_HEATHER, growth: DWARF_SHRUB, climate: { Cfb: 1, Cfc: 1 }, water: [FRESH, MOIST], soil: { prefer: [podzol] }, ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [northwest], use: [FODDER, DYE, FUEL] }
+  - { id: gorse, name_key: PLANT_GORSE, growth: SHRUB, climate: { Cfb: 1, Csb: 1 }, water: [FRESH, MOIST], soil: { prefer: [sand] }, ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [west_north], use: [DYE, FODDER, FUEL] }
+  - { id: foxglove, name_key: PLANT_FOXGLOVE, growth: PERENNIAL, climate: { Cfb: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [west_north], use: [MEDICINE, POISON] }
+  - { id: giant_arborvitae, name_key: PLANT_GIANT_ARBORVITAE, growth: TREE, climate: { Cfb: 1, Dfb: { coast_km: 300 } }, water: [MOIST], homeland: [west_north], use: [WOOD, FIBER] }
+  - { id: fiber_lily, name_key: PLANT_FIBER_LILY, growth: PERENNIAL, climate: { Cfb: 1, Cfc: 1 }, water: [MOIST, WET], homeland: [southeast], use: [FIBER] }
+
+  # 6.8 Kontinental gemäßigt
+  - { id: pine, name_key: PLANT_PINE, growth: TREE, climate: { Dfb: 1, Dfc: 1, Cfb: 1, Csa: 1 }, water: [FRESH, MOIST], soil: { prefer: [sand, podzol] }, worldwide: true, line: true, use: [WOOD, RESIN] }
+  - { id: spruce, name_key: PLANT_SPRUCE, growth: TREE, climate: { Dfb: 1, Dfc: 1, Dwb: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [northwest, east_north], use: [WOOD, RESIN] }
+  - { id: birch, name_key: PLANT_BIRCH, growth: TREE, climate: { Dfb: 1, Dfc: 1, Cfb: 1, Dwb: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], worldwide: true, use: [PAPER, WOOD, FOOD, RESIN] }
+  - { id: linden, name_key: PLANT_LINDEN, growth: TREE, climate: { Dfb: 1, Cfb: 1, Dfa: 1 }, water: [FRESH, MOIST], soil: { prefer: [brown_earth] }, homeland: [northwest], use: [FIBER, WOOD, MEDICINE] }
+  - { id: sugar_maple, name_key: PLANT_SUGAR_MAPLE, growth: TREE, climate: { Dfa: 1, Dfb: 1 }, water: [FRESH], homeland: [west_north], use: [FOOD, WOOD] }
+  - { id: walnut, name_key: PLANT_WALNUT, growth: TREE, climate: { Dfa: 1, Cfb: 1, Csa: 1, BSk: { elevation_m: [1000, null] } }, water: [FRESH, MOIST], fertility: FERTILE, homeland: [east_north], use: [FOOD, OIL, DYE, WOOD] }
+  - { id: buckwheat, name_key: PLANT_BUCKWHEAT, growth: PERENNIAL, climate: { Dfb: 1, Dwb: 1 }, water: [FRESH, MOIST], fertility: POOR, ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [east_north, east_south], use: [FOOD] }
+  - { id: proso_millet, name_key: PLANT_PROSO_MILLET, growth: CEREAL, climate: { Dfa: 1, Dwa: 1, BSk: 1 }, water: [DRY, FRESH], homeland: [east_north, east_south], use: [FOOD] }
+  - { id: sunflower, name_key: PLANT_SUNFLOWER, growth: PERENNIAL, climate: { Dfa: 1, BSk: 1, Cfa: 1 }, water: [FRESH, MOIST], soil: { prefer: [black_earth] }, homeland: [west_north], use: [OIL, FOOD] }
+  - { id: blueberry_lingonberry, name_key: PLANT_BLUEBERRY_LINGONBERRY, growth: DWARF_SHRUB, climate: { Dfb: 1, Dfc: 1 }, water: [FRESH, MOIST], soil: { prefer: [podzol] }, homeland: [northwest], use: [FOOD, DYE] }
+  - { id: wild_rice, name_key: PLANT_WILD_RICE, growth: GRASS, climate: { Dfb: 1, Dfa: 1 }, water: [STANDING_WATER, RIVERBANK], homeland: [west_north], use: [FOOD] }
+  - { id: ginseng, name_key: PLANT_GINSENG, growth: PERENNIAL, climate: { Dwa: 1, Dwb: 1 }, water: [FRESH, MOIST], shade: true, homeland: [east_north], use: [MEDICINE] }
+  - { id: black_alder, name_key: PLANT_BLACK_ALDER, growth: TREE, climate: { Dfb: 1, Cfb: 1 }, water: [WET, RIVERBANK], homeland: [northwest], use: [WOOD] }
+
+  # 6.9 Subarktisch
+  - { id: larch, name_key: PLANT_LARCH, growth: TREE, climate: { Dfc: 1, Dfd: 1, Dwc: 1, Dwd: 1 }, water: [FRESH, MOIST], soil: { tolerate: [permafrost] }, homeland: [northwest, east_north], use: [WOOD] }
+  - { id: fir, name_key: PLANT_FIR, growth: TREE, climate: { Dfc: 1, Dfb: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [east_north], use: [WOOD, RESIN] }
+  - { id: dwarf_birch, name_key: PLANT_DWARF_BIRCH, growth: SHRUB, climate: { Dfc: 1, ET: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], worldwide: true, use: [FUEL] }
+  - { id: willow, name_key: PLANT_WILLOW, growth: SHRUB, climate: { Dfc: 1, Dfb: 1, Cfb: 1, ET: 1 }, water: [RIVERBANK], worldwide: true, use: [FIBER, MEDICINE] }
+  - { id: cloudberry, name_key: PLANT_CLOUDBERRY, growth: PERENNIAL, climate: { Dfc: 1, ET: 1 }, water: [WET], soil: { prefer: [bog] }, homeland: [northwest], use: [FOOD] }
+  - { id: crowberry, name_key: PLANT_CROWBERRY, growth: DWARF_SHRUB, climate: { Dfc: 1, ET: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [northwest], use: [FOOD] }
+  - { id: fireweed, name_key: PLANT_FIREWEED, growth: PERENNIAL, climate: { Dfc: 1, Dfb: 1 }, water: [FRESH, MOIST], fire_pioneer: true, worldwide: true, use: [FOOD, MEDICINE, FIBER] }
+  # außerdem Torfbildung
+  - { id: peat_moss, name_key: PLANT_PEAT_MOSS, growth: MOSS, climate: { Dfc: 1, Dfb: 1, Cfb: 1, Cfc: 1 }, water: [WET], soil: { prefer: [bog] }, worldwide: true, use: [MEDICINE, FIBER] }
+  - { id: reindeer_lichen, name_key: PLANT_REINDEER_LICHEN, growth: LICHEN, climate: { Dfc: 1, ET: 1 }, water: [DRY, FRESH], worldwide: true, use: [FODDER, FOOD] }
+
+  # 6.10 Tundra und Hochgebirge
+  - { id: cottongrass, name_key: PLANT_COTTONGRASS, growth: GRASS, climate: { ET: 1, Dfc: 1 }, water: [WET], soil: { prefer: [bog] }, worldwide: true, use: [FIBER] }
+  - { id: cushion_plants, name_key: PLANT_CUSHION_PLANTS, growth: PERENNIAL, climate: { ET: 1 }, water: [FRESH, MOIST], soil: { prefer: [bare_rock] }, worldwide: true, use: [FIBER] }
+  - { id: saxifrage, name_key: PLANT_SAXIFRAGE, growth: PERENNIAL, climate: { ET: 1 }, water: [FRESH, MOIST], soil: { prefer: [bare_rock] }, worldwide: true, use: [MEDICINE] }
+  - { id: mountain_avens, name_key: PLANT_MOUNTAIN_AVENS, growth: DWARF_SHRUB, climate: { ET: 1 }, water: [FRESH, MOIST], soil: { prefer: [rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], homeland: [northwest, east_north], use: [FODDER] }
+  - { id: roseroot, name_key: PLANT_ROSEROOT, growth: PERENNIAL, climate: { ET: 1, Dfc: 1 }, water: [FRESH, MOIST], soil: { prefer: [bare_rock] }, homeland: [east_north], use: [MEDICINE] }
+  - { id: moss_lichen, name_key: PLANT_MOSS_LICHEN, growth: LICHEN, climate: { ET: 1, Dfc: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], worldwide: true, use: [FOOD, MEDICINE] }
+  - { id: edelweiss, name_key: PLANT_EDELWEISS, growth: PERENNIAL, climate: { ET: { elevation_m: [2500, null] } }, water: [FRESH, MOIST], soil: { prefer: [rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], homeland: [east_north], use: [MEDICINE] }
+
+  # 6.11 Tropisches und subtropisches Hochland
+  - { id: potato, name_key: PLANT_POTATO, growth: TUBER, climate: { Cwb: 1, Cwc: 1, Cfb: 1, Dfb: 1 }, water: [FRESH, MOIST], homeland: [west_north], use: [FOOD, POISON] }
+  - { id: oca, name_key: PLANT_OCA, growth: TUBER, climate: { Cwb: 1, Cwc: 1 }, water: [FRESH], homeland: [west_north], use: [FOOD] }
+  - { id: ulluco, name_key: PLANT_ULLUCO, growth: TUBER, climate: { Cwb: 1, Cwc: 1 }, water: [FRESH], homeland: [west_north], use: [FOOD] }
+  - { id: mashua, name_key: PLANT_MASHUA, growth: TUBER, climate: { Cwb: 1, Cwc: 1 }, water: [FRESH], homeland: [west_north], use: [FOOD, MEDICINE] }
+  - { id: quinoa, name_key: PLANT_QUINOA, growth: CEREAL, climate: { Cwb: 1, Cwc: 1, BSk: { elevation_m: [1000, null] } }, water: [FRESH, MOIST], salt_tolerant: true, homeland: [west_north], use: [FOOD] }
+  - { id: amaranth, name_key: PLANT_AMARANTH, growth: CEREAL, climate: { Cwb: 1, Cwa: 1, BSh: 1 }, water: [FRESH], homeland: [west_north], use: [FOOD, DYE] }
+  - { id: coca, name_key: PLANT_COCA, growth: SHRUB, climate: { Cwb: 1, Am: { elevation_m: [1000, null] } }, water: [FRESH, MOIST], terrain: SLOPE, homeland: [west_north], use: [STIMULANT, MEDICINE] }
+  - { id: cinchona, name_key: PLANT_CINCHONA, growth: TREE, climate: { Cwb: 1, Am: { elevation_m: [1000, null] } }, water: [MOIST], homeland: [west_north], use: [MEDICINE] }
+  - { id: coffee, name_key: PLANT_COFFEE, growth: SHRUB, climate: { Cwb: 1, Am: { elevation_m: [1000, null] } }, water: [FRESH, MOIST], soil: { prefer: [volcanic] }, shade: true, homeland: [east_center], use: [STIMULANT] }
+  - { id: teff, name_key: PLANT_TEFF, growth: CEREAL, climate: { Cwb: 1 }, water: [FRESH, MOIST], soil: { tolerate: [vertisol] }, homeland: [east_center], use: [FOOD] }
+  - { id: ensete, name_key: PLANT_ENSETE, growth: PERENNIAL, climate: { Cwb: 1 }, water: [FRESH], homeland: [east_center], use: [FOOD, FIBER] }
+  - { id: khat, name_key: PLANT_KHAT, growth: SHRUB, climate: { Cwb: 1 }, water: [FRESH], homeland: [east_center], use: [STIMULANT] }
+  - { id: daphne, name_key: PLANT_DAPHNE, growth: SHRUB, climate: { Cwb: 1, Dsb: { elevation_m: [1000, null] }, Dwb: { elevation_m: [1000, null] } }, water: [FRESH, MOIST], terrain: SLOPE, shade: true, homeland: [east_north], use: [PAPER] }
+  - { id: giant_nettle, name_key: PLANT_GIANT_NETTLE, growth: PERENNIAL, climate: { Cwb: 1, Dwb: 1 }, water: [MOIST], homeland: [east_north], use: [FIBER] }
+  - { id: rhododendron, name_key: PLANT_RHODODENDRON, growth: SHRUB, climate: { Cwb: 1, Cfb: 1, Dwb: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [east_north], use: [POISON] }
+
+  # 6.12 Feuchtgebiete und Ufer (azonal)
+  - { id: papyrus, name_key: PLANT_PAPYRUS, growth: GRASS, climate: { Aw: 1, Af: 1, BWh: 1, BSh: 1 }, water: [WET, RIVERBANK], homeland: [east_center], use: [PAPER, FIBER, WOOD] }
+  # alle Klassen außer EF und ET
+  - { id: reed, name_key: PLANT_REED, growth: GRASS, climate: { Af: 1, Am: 1, Aw: 1, As: 1, BWh: 1, BWk: 1, BSh: 1, BSk: 1, Cfa: 1, Cfb: 1, Cfc: 1, Csa: 1, Csb: 1, Csc: 1, Cwa: 1, Cwb: 1, Cwc: 1, Dfa: 1, Dfb: 1, Dfc: 1, Dfd: 1, Dsa: 1, Dsb: 1, Dsc: 1, Dsd: 1, Dwa: 1, Dwb: 1, Dwc: 1, Dwd: 1 }, water: [RIVERBANK, WET], worldwide: true, use: [WOOD, FIBER, PAPER] }
+  - { id: cattail, name_key: PLANT_CATTAIL, growth: PERENNIAL, climate: { Af: 1, Am: 1, Aw: 1, As: 1, Cfa: 1, Cfb: 1, Cfc: 1, Csa: 1, Csb: 1, Csc: 1, Cwa: 1, Cwb: 1, Cwc: 1, Dfa: 1, Dfb: 1, Dfc: 1, Dfd: 1, Dsa: 1, Dsb: 1, Dsc: 1, Dsd: 1, Dwa: 1, Dwb: 1, Dwc: 1, Dwd: 1 }, water: [WET], worldwide: true, use: [FOOD, FIBER] }
+  - { id: rush, name_key: PLANT_RUSH, growth: PERENNIAL, climate: { Af: 1, Am: 1, Aw: 1, As: 1, Cfa: 1, Cfb: 1, Cfc: 1, Csa: 1, Csb: 1, Csc: 1, Cwa: 1, Cwb: 1, Cwc: 1, Dfa: 1, Dfb: 1, Dfc: 1, Dfd: 1, Dsa: 1, Dsb: 1, Dsc: 1, Dsd: 1, Dwa: 1, Dwb: 1, Dwc: 1, Dwd: 1 }, water: [RIVERBANK], worldwide: true, use: [FIBER] }
+  - { id: lotus, name_key: PLANT_LOTUS, growth: AQUATIC, climate: { Af: 1, Am: 1, Aw: 1, Cfa: 1, Cwa: 1 }, water: [STANDING_WATER], homeland: [east_south], use: [FOOD, MEDICINE] }
+  - { id: water_chestnut, name_key: PLANT_WATER_CHESTNUT, growth: AQUATIC, climate: { Cfa: 1, Cfb: 1, Dfa: 1 }, water: [STANDING_WATER], homeland: [east_north], use: [FOOD] }
+  - { id: mangrove, name_key: PLANT_MANGROVE, growth: TREE, climate: { Af: 1, Am: 1, Aw: 1 }, water: [TIDAL], salt_tolerant: true, worldwide: true, use: [WOOD, RESIN, FODDER] }
+  # Brackwasser: TIDAL schließt die Flussmündungen ein (welt_konfiguration.md Abschnitt 11)
+  - { id: nipa_palm, name_key: PLANT_NIPA_PALM, growth: PALM, climate: { Af: 1, Am: 1 }, water: [TIDAL], salt_tolerant: true, homeland: [southeast], use: [FIBER, FOOD] }
+  - { id: poplar, name_key: PLANT_POPLAR, growth: TREE, climate: { BSk: 1, BWk: 1, Dfa: 1, Csa: 1, Csb: 1, Csc: 1 }, water: [RIVERBANK, OASIS], worldwide: true, use: [WOOD] }
+
+  # 6.13 Salzböden und Küste (azonal)
+  - { id: glasswort, name_key: PLANT_GLASSWORT, growth: PERENNIAL, climate: { BWh: 1, BWk: 1, BSh: 1, BSk: 1, Cfa: 1, Cfb: 1, Cfc: 1, Csa: 1, Csb: 1, Csc: 1, Cwa: 1, Cwb: 1, Cwc: 1, Dfa: 1, Dfb: 1, Dfc: 1, Dfd: 1, Dsa: 1, Dsb: 1, Dsc: 1, Dsd: 1, Dwa: 1, Dwb: 1, Dwc: 1, Dwd: 1 }, water: [COAST, TIDAL], soil: { prefer: [saline] }, salt_tolerant: true, worldwide: true, use: [FOOD, INDUSTRIAL] }
+  - { id: saltwort, name_key: PLANT_SALTWORT, growth: PERENNIAL, climate: { BWk: 1, BSk: 1, BWh: 1 }, water: [DRY, FRESH], soil: { prefer: [saline] }, salt_tolerant: true, worldwide: true, use: [FODDER, INDUSTRIAL] }
+  # außerdem Dünenbefestigung
+  - { id: marram_grass, name_key: PLANT_MARRAM_GRASS, growth: GRASS, climate: { Cfb: 1, Dfb: 1 }, water: [COAST], soil: { prefer: [sand] }, salt_tolerant: true, worldwide: true, use: [FIBER] }
+  # außerdem Dünger
+  - { id: kelp, name_key: PLANT_KELP, growth: ALGA, climate: { Cfa: 1, Cfb: 1, Cfc: 1, Csa: 1, Csb: 1, Csc: 1, Cwa: 1, Cwb: 1, Cwc: 1, Dfa: 1, Dfb: 1, Dfc: 1, Dfd: 1, Dsa: 1, Dsb: 1, Dsc: 1, Dsd: 1, Dwa: 1, Dwb: 1, Dwc: 1, Dwd: 1 }, water: [COAST], salt_tolerant: true, worldwide: true, use: [FOOD, INDUSTRIAL] }
+
+  # 6.15 Ergänzungen 2026-10-25 (T-093): Gewürze der gemäßigten Zonen, Grundnahrung für Urodak, Brutahk und Hyrax
+  - { id: chili, name_key: PLANT_CHILI, growth: PERENNIAL, climate: { Cfa: 1, Cwa: 1, Aw: 1, BSh: 1 }, water: [FRESH], homeland: [west_north], use: [SPICE, MEDICINE, FOOD] }
+  - { id: sage, name_key: PLANT_SAGE, growth: DWARF_SHRUB, climate: { Csa: 1, Csb: 1, Cfa: 1 }, water: [DRY, FRESH], soil: { prefer: [rendzina, terra_rossa, calcrete] }, ph: [NEUTRAL, ALKALINE], homeland: [west_north], use: [SPICE, MEDICINE] }
+  - { id: watercress, name_key: PLANT_WATERCRESS, growth: PERENNIAL, climate: { Cfa: 1, Cfb: 1, Cwa: 1, Dfb: 1 }, water: [RIVERBANK, STANDING_WATER], homeland: [west_south], use: [SPICE, FOOD, MEDICINE] }
+  - { id: pepper_tree, name_key: PLANT_PEPPER_TREE, growth: TREE, climate: { BSh: 1, Csa: 1, Cwa: 1 }, water: [DRY, FRESH], homeland: [west_south], use: [SPICE, WOOD, RESIN] }
+  - { id: mustard, name_key: PLANT_MUSTARD, growth: PERENNIAL, climate: { Cfb: 1, Dfb: 1, Csa: 1, BSk: 1 }, water: [FRESH], homeland: [northwest], use: [SPICE, OIL, MEDICINE] }
+  - { id: caraway, name_key: PLANT_CARAWAY, growth: PERENNIAL, climate: { Dfb: 1, Dfc: 1, Cfb: 1 }, water: [FRESH], homeland: [northwest], use: [SPICE, MEDICINE] }
+  - { id: mountain_pepper, name_key: PLANT_MOUNTAIN_PEPPER, growth: SHRUB, climate: { Cfa: 1, Cwa: 1, Dfa: 1 }, water: [FRESH], terrain: SLOPE, homeland: [east_north], use: [SPICE, MEDICINE] }
+  - { id: garlic, name_key: PLANT_GARLIC, growth: TUBER, climate: { BSk: 1, Dfa: 1, Csa: 1, Cfa: 1 }, water: [DRY, FRESH], homeland: [east_north], use: [SPICE, FOOD, MEDICINE] }
+  - { id: onion_leek, name_key: PLANT_ONION_LEEK, growth: TUBER, climate: { BSk: 1, Dfa: 1, Dfb: 1, Cfa: 1, Csa: 1 }, water: [FRESH], homeland: [east_south], use: [FOOD, SPICE] }
+  - { id: coriander, name_key: PLANT_CORIANDER, growth: PERENNIAL, climate: { Csa: 1, BSk: 1, Cfa: 1, Cwa: 1 }, water: [FRESH], homeland: [east_south], use: [SPICE, MEDICINE] }
+  - { id: mint, name_key: PLANT_MINT, growth: PERENNIAL, climate: { Cfa: 1, Cfb: 1, Cfc: 1, Csa: 1, Csb: 1, Csc: 1, Cwa: 1, Cwb: 1, Cwc: 1, Dfa: 1, Dfb: 1, Dfc: 1, Dfd: 1, Dsa: 1, Dsb: 1, Dsc: 1, Dsd: 1, Dwa: 1, Dwb: 1, Dwc: 1, Dwd: 1 }, water: [RIVERBANK, MOIST], worldwide: true, use: [SPICE, MEDICINE] }
+  - { id: juniper, name_key: PLANT_JUNIPER, growth: SHRUB, climate: { Dfb: 1, Dfc: 1, BSk: 1, Cfb: 1, ET: 1 }, water: [DRY, FRESH], worldwide: true, use: [SPICE, MEDICINE, WOOD] }
+  - { id: arrowhead, name_key: PLANT_ARROWHEAD, growth: TUBER, climate: { Cfa: 1, Cfb: 1, Cwa: 1, Dfb: 1 }, water: [WET, RIVERBANK], homeland: [west_south], use: [FOOD, FODDER] }
+  - { id: jerusalem_artichoke, name_key: PLANT_JERUSALEM_ARTICHOKE, growth: TUBER, climate: { Cfa: 1, Cfb: 1, Dfa: 1, Dfb: 1 }, water: [FRESH, MOIST], fertility: POOR, homeland: [west_south], use: [FOOD, FODDER] }
+  - { id: sweet_chestnut, name_key: PLANT_SWEET_CHESTNUT, growth: TREE, climate: { Cfa: 1, Cfb: 1, Csa: 1 }, water: [FRESH, MOIST], ph: [STRONGLY_ACIDIC, SLIGHTLY_ACIDIC], homeland: [west_south], use: [FOOD, WOOD, RESIN] }
+  - { id: pumpkin, name_key: PLANT_PUMPKIN, growth: CLIMBER, climate: { Cfa: 1, Cwa: 1, Dfa: 1, Aw: 1 }, water: [FRESH, MOIST], fertility: FERTILE, homeland: [west_north], use: [FOOD, OIL] }
+  - { id: jujube, name_key: PLANT_JUJUBE, growth: TREE, climate: { BSh: 1, BWh: { water: [OASIS] }, Cwa: 1, Csa: 1 }, water: [DRY, OASIS], homeland: [east_center, east_south], use: [FOOD, MEDICINE, WOOD] }
+  - { id: sycamore_fig, name_key: PLANT_SYCAMORE_FIG, growth: TREE, climate: { BWh: 1, BSh: 1, Aw: 1 }, water: [OASIS, RIVERBANK], homeland: [east_center], use: [FOOD, WOOD] }
+
+  # 7. Fiktive Ergänzungen (O - welche aktiv sind, pflanzen.md Abschnitt 8)
+  - { id: silica_grass, name_key: PLANT_SILICA_GRASS, growth: GRASS, climate: { BSh: 1, BWh: 1 }, water: [DRY], homeland: [west_south], use: [FIBER], fictional: true, active: false }
+  - { id: felt_cushion, name_key: PLANT_FELT_CUSHION, growth: PERENNIAL, climate: { ET: 1 }, water: [FRESH, MOIST], soil: { prefer: [bare_rock] }, homeland: [northwest], use: [FIBER], fictional: true, active: false }
+  - { id: sheetbark_tree, name_key: PLANT_SHEETBARK_TREE, growth: TREE, climate: { Cfb: 1, Dfb: 1 }, water: [FRESH], homeland: [west_north], use: [PAPER], fictional: true, active: false }
+  - { id: frostsugar_shrub, name_key: PLANT_FROSTSUGAR_SHRUB, growth: SHRUB, climate: { Dfc: 1, ET: 1 }, water: [DRY, FRESH], homeland: [east_north], use: [FOOD], fictional: true, active: false }
+  - { id: plate_latex_tree, name_key: PLANT_PLATE_LATEX_TREE, growth: TREE, climate: { Af: 1 }, water: [MOIST], homeland: [southeast], use: [RESIN, PAPER], fictional: true, active: false }

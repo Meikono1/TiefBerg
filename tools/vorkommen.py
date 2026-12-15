@@ -14,14 +14,14 @@ import ebenen
 log = logging.getLogger("vorkommen")
 
 # Annahmen (welt_konfiguration.md Abschnitt 10, O - Werte nach dem ersten Bild):
-NOISE_SIGMA = {"FLAECHIG": 10.0, "KLUMPIG": 3.0, "ABGELEITET": 3.0}
-POINT_DENSITY = 0.002         # PUNKTUELL: Anteil der Zellen, die Zentrum eines Fundorts sind
+NOISE_SIGMA = {"WIDESPREAD": 10.0, "CLUSTERED": 3.0, "DERIVED": 3.0}
+POINT_DENSITY = 0.002         # LOCALIZED: Anteil der Zellen, die Zentrum eines Fundorts sind
 POINT_SIGMA = 1.5             # Radius eines Fundorts, in Zellen
 MAX_RECORDED_SHORTFALL = 2.0  # Warnung, wenn die Abdeckung um mehr als diesen Faktor vom Ziel abweicht
 
 
 def distribution_noise(distribution, shape, rng):
-    if distribution == "PUNKTUELL":
+    if distribution == "LOCALIZED":
         centers = (rng.random(shape) < POINT_DENSITY).astype(np.float32) * rng.random(shape)
         field = ndimage.gaussian_filter(centers, POINT_SIGMA, mode=("nearest", "wrap"))
         return field / max(field.max(), 1e-9)

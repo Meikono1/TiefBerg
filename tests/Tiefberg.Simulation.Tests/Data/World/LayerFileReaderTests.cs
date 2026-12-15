@@ -17,15 +17,15 @@ public class LayerFileReaderTests
     [Fact]
     public void TryRead_Valid_ReadsTableAndCells()
     {
-        byte[] bytes = Build("TBPF", 1, 3, 2, ("eiche", [1, 2, 3, 4, 5, 6]), ("kiefer", [7, 8, 9, 10, 11, 12]));
+        byte[] bytes = Build("TBPL", 1, 3, 2, ("oak", [1, 2, 3, 4, 5, 6]), ("pine", [7, 8, 9, 10, 11, 12]));
 
         LayerFile? file = _reader.TryRead(new BinaryFile("p.bin", bytes), LayerFileReader.PlantsMagic);
 
         Assert.NotNull(file);
         Assert.Equal(3, file.Width);
         Assert.Equal(2, file.Height);
-        Assert.Equal(["eiche", "kiefer"], file.LayerIds);
-        Assert.Equal(1, file.IndexOf("kiefer"));
+        Assert.Equal(["oak", "pine"], file.LayerIds);
+        Assert.Equal(1, file.IndexOf("pine"));
         Assert.Equal(-1, file.IndexOf("buche"));
         var values = new byte[2];
         file.ReadCells(1, [5, 0], values);
@@ -33,12 +33,12 @@ public class LayerFileReaderTests
     }
 
     [Theory]
-    [InlineData("TBBO", 1, 3, 2)]
-    [InlineData("TBPF", 2, 3, 2)]
-    [InlineData("TBPF", 1, 0, 2)]
+    [InlineData("TBSL", 1, 3, 2)]
+    [InlineData("TBPL", 2, 3, 2)]
+    [InlineData("TBPL", 1, 0, 2)]
     public void TryRead_InvalidHeader_ReturnsNull(string magic, int version, int width, int height)
     {
-        byte[] bytes = Build(magic, version, width, height, ("eiche", new byte[Math.Max(width * height, 1)]));
+        byte[] bytes = Build(magic, version, width, height, ("oak", new byte[Math.Max(width * height, 1)]));
 
         Assert.Null(_reader.TryRead(new BinaryFile("p.bin", bytes), LayerFileReader.PlantsMagic));
     }
@@ -46,7 +46,7 @@ public class LayerFileReaderTests
     [Fact]
     public void TryRead_DuplicateLayer_ReturnsNull()
     {
-        byte[] bytes = Build("TBPF", 1, 2, 1, ("eiche", [1, 2]), ("eiche", [3, 4]));
+        byte[] bytes = Build("TBPL", 1, 2, 1, ("oak", [1, 2]), ("oak", [3, 4]));
 
         Assert.Null(_reader.TryRead(new BinaryFile("p.bin", bytes), LayerFileReader.PlantsMagic));
     }
@@ -54,7 +54,7 @@ public class LayerFileReaderTests
     [Fact]
     public void TryRead_TruncatedOrTrailingBytes_ReturnsNull()
     {
-        byte[] bytes = Build("TBPF", 1, 2, 1, ("eiche", [1, 2]));
+        byte[] bytes = Build("TBPL", 1, 2, 1, ("oak", [1, 2]));
 
         Assert.Null(_reader.TryRead(new BinaryFile("p.bin", bytes[..^1]), LayerFileReader.PlantsMagic));
         Assert.Null(_reader.TryRead(new BinaryFile("p.bin", [.. bytes, 0]), LayerFileReader.PlantsMagic));
@@ -65,7 +65,7 @@ public class LayerFileReaderTests
     public void ReadCells_LayerShorterThanGrid_Throws()
     {
         // Inhaltsverzeichnis stimmt, aber der gepackte Layer enthält nur 2 von 4 Zellen
-        byte[] bytes = Build("TBPF", 1, 2, 2, ("eiche", [1, 2]));
+        byte[] bytes = Build("TBPL", 1, 2, 2, ("oak", [1, 2]));
         LayerFile? file = _reader.TryRead(new BinaryFile("p.bin", bytes), LayerFileReader.PlantsMagic);
         Assert.NotNull(file);
 

@@ -10,7 +10,7 @@ using YamlDotNet.Serialization.NamingConventions;
 
 namespace TiefBerg.Data.Peoples;
 
-// Liest Lebensraum-Profile (data/peoples/lebensraum.yaml) und Kulturgruppen mit ihren Völkern (data/peoples/kulturen.yaml),
+// Liest Lebensraum-Profile (data/peoples/habitats.yaml) und Kulturgruppen mit ihren Völkern (data/peoples/cultures.yaml),
 // lore/voelker/verbreitung.md. Ein Fehler in den Profilen lehnt alles ab, weil jedes Volk darauf aufbaut.
 // Ein defektes Volk oder eine defekte Kultur wird dagegen geloggt und übersprungen, damit eine fehlerhafte (Mod-)Angabe
 // nicht die ganze Welt verhindert (Muster wie bei den Szenarien).

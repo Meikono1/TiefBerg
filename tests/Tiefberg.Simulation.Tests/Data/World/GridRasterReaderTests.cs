@@ -14,7 +14,7 @@ public class GridRasterReaderTests
     [Fact]
     public void TryRead_Valid_ReadsCells()
     {
-        byte[] bytes = Raster("TBKZ", 1, 3, 2, new byte[] { 1, 2, 3, 4, 5, 6 });
+        byte[] bytes = Raster("TBCZ", 1, 3, 2, new byte[] { 1, 2, 3, 4, 5, 6 });
 
         GridRaster? raster = _reader.TryRead(new BinaryFile("k.bin", bytes), GridRasterReader.ZonesMagic);
 
@@ -25,10 +25,10 @@ public class GridRasterReaderTests
     }
 
     [Theory]
-    [InlineData("TBFL", 1, 3, 2, 6)]
-    [InlineData("TBKZ", 2, 3, 2, 6)]
-    [InlineData("TBKZ", 1, 3, 2, 5)]
-    [InlineData("TBKZ", 1, 0, 2, 0)]
+    [InlineData("TBRV", 1, 3, 2, 6)]
+    [InlineData("TBCZ", 2, 3, 2, 6)]
+    [InlineData("TBCZ", 1, 3, 2, 5)]
+    [InlineData("TBCZ", 1, 0, 2, 0)]
     public void TryRead_Invalid_ReturnsNull(string magic, int version, int width, int height, int cells)
     {
         byte[] bytes = Raster(magic, version, width, height, new byte[cells]);

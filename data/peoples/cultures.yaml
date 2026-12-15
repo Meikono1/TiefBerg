@@ -1,5 +1,5 @@
 # Kulturgruppen und Völker mit Mittelpunkt, Radius und Lebensraum für die Heimatgebiete (lore/voelker/verbreitung.md).
-# center: [Länge, Breite] in Grad (Ost und Nord positiv), radius in Grad, profiles aus data/peoples/lebensraum.yaml,
+# center: [Länge, Breite] in Grad (Ost und Nord positiv), radius in Grad, profiles aus data/peoples/habitats.yaml,
 # bonus: river und/oder coast. Meeresvölker (MERMAN) fehlen: Sie haben noch kein berechnetes Gebiet.
 # TODO: Meeresvölker (lore/voelker/verbreitung.md, offener Punkt)
 cultures:
@@ -10,7 +10,7 @@ cultures:
       - { id: human, name_key: PEOPLE_HUMAN, center: [-102, 45], radius: 13, profiles: [farmland], bonus: [river] }
       - { id: elf, name_key: PEOPLE_ELF, center: [-84, 42], radius: 9, profiles: [forest] }
       - { id: dwarf, name_key: PEOPLE_DWARF, center: [-139, 41], radius: 8, profiles: [mountains] }
-      - { id: gnome, name_key: PEOPLE_GNOME, center: [-126, 45], radius: 8, profiles: [forest, farmland, mountains] }
+      - { id: gnome, name_key: PEOPLE_GNOME, center: [-101.4, 40.4], radius: 8, profiles: [forest, farmland, mountains] }
   - id: feylin
     name_key: CULTURE_FEYLIN
     color: [245, 130, 200]
@@ -23,7 +23,7 @@ cultures:
     color: [80, 150, 235]
     peoples:
       - { id: wolfkin, name_key: PEOPLE_WOLFKIN, center: [12, 63], radius: 9, profiles: [cold] }
-      - { id: husky, name_key: PEOPLE_HUSKY, center: [-112, 67], radius: 8, profiles: [cold], bonus: [coast] }
+      - { id: husky, name_key: PEOPLE_HUSKY, center: [-107.2, 71.8], radius: 8, profiles: [cold], bonus: [coast] }
       - { id: shepherd, name_key: PEOPLE_SHEPHERD, center: [32, 52], radius: 7, profiles: [steppe, farmland] }
       - { id: kitsune, name_key: PEOPLE_KITSUNE, center: [155, 36], radius: 5, profiles: [forest] }
       - { id: fennec, name_key: PEOPLE_FENNEC, center: [4, 22], radius: 7, profiles: [desert] }
@@ -55,7 +55,7 @@ cultures:
     name_key: CULTURE_VESKRAL
     color: [140, 70, 175]
     peoples:
-      - { id: girtablilu, name_key: PEOPLE_GIRTABLILU, center: [-126, 32], radius: 8, profiles: [desert] }
+      - { id: girtablilu, name_key: PEOPLE_GIRTABLILU, center: [-117.4, 27.6], radius: 8, profiles: [desert] }
       - { id: araneae, name_key: PEOPLE_ARANEAE, center: [-120, 14], radius: 8, profiles: [jungle, forest] }
       - { id: mantodea, name_key: PEOPLE_MANTODEA, center: [-112, 22], radius: 8, profiles: [savanna, steppe] }
       - { id: odonata, name_key: PEOPLE_ODONATA, center: [-122, 6], radius: 7, profiles: [jungle], bonus: [river] }

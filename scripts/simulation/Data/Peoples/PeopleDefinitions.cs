@@ -4,7 +4,7 @@ namespace TiefBerg.Data.Peoples;
 
 public readonly record struct RgbColor(byte R, byte G, byte B);
 
-// Eignung je Klimazone, 0 bis 1 (data/peoples/lebensraum.yaml); nicht genannte Zonen = 0
+// Eignung je Klimazone, 0 bis 1 (data/peoples/habitats.yaml); nicht genannte Zonen = 0
 public sealed record HabitatProfile(string Id, IReadOnlyDictionary<byte, double> Suitability);
 
 // Mittelpunkt in Grad (Länge −180 bis 180, Ost positiv; Breite Nord positiv), Radius in Grad.

@@ -1,6 +1,6 @@
 """Liest und prüft die Pflanzen- und Regionsdaten für tools/pflanzen.py (T-079).
 
-Felder der Pflanzen: Kopf von data/nature/pflanzen.yaml, Abbildung der Standort-Angaben: lore/pflanzen.md Abschnitt 2.
+Felder der Pflanzen: Kopf von data/nature/plants.yaml, Abbildung der Standort-Angaben: lore/pflanzen.md Abschnitt 2.
 Unbekannte Werte (Köppen-Klasse, Boden, Wasserkategorie, Wuchsform, Nutzung) brechen ab, statt geraten zu werden
 (welt_konfiguration.md Abschnitt 8).
 """
@@ -16,19 +16,20 @@ import yaml
 log = logging.getLogger("pflanzen_daten")
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC_PLANTS = ROOT / "data" / "nature" / "pflanzen.yaml"
-SRC_SOILS = ROOT / "data" / "nature" / "boeden.yaml"
+SRC_PLANTS = ROOT / "data" / "nature" / "plants.yaml"
+SRC_SOILS = ROOT / "data" / "nature" / "soils.yaml"
 SRC_REGIONS = ROOT / "lore" / "regionen.yaml"
 SRC_REGION_LINES = ROOT / "lore" / "regionen_grenzen.png"
 
-GROWTH_FORMS = {"BAUM", "STRAUCH", "ZWERGSTRAUCH", "STAUDE", "GRAS", "GETREIDE", "KNOLLE", "HUELSENFRUCHT",
-                "KLETTERPFLANZE", "PALME", "SUKKULENTE", "MOOS", "FLECHTE", "WASSERPFLANZE", "ALGE"}
-WATER_CATEGORIES = ["TROCKEN", "FRISCH", "FEUCHT", "NASS", "UFER", "OASE", "KUESTE", "GEZEITEN", "STEHEND"]
-USE_CODES = {"N", "Fu", "F", "P", "H", "B", "O", "W", "G", "Fa", "S", "M", "T", "I"}
-PH_ORDER = ["STARK_SAUER", "SAUER", "SCHWACH_SAUER", "NEUTRAL", "BASISCH"]
-FERTILITY_PROFILES = {"FRUCHTBAR", "ARM"}
-TERRAINS = {"HANG"}
-DRAINAGES = {"GUT"}
+GROWTH_FORMS = {"TREE", "SHRUB", "DWARF_SHRUB", "PERENNIAL", "GRASS", "CEREAL", "TUBER", "LEGUME",
+                "CLIMBER", "PALM", "SUCCULENT", "MOSS", "LICHEN", "AQUATIC", "ALGA"}
+WATER_CATEGORIES = ["DRY", "FRESH", "MOIST", "WET", "RIVERBANK", "OASIS", "COAST", "TIDAL", "STANDING_WATER"]
+USE_CODES = {"FOOD", "FODDER", "FIBER", "PAPER", "WOOD", "FUEL", "OIL", "RESIN", "SPICE", "DYE", "STIMULANT", "MEDICINE",
+             "POISON", "INDUSTRIAL"}
+PH_ORDER = ["STRONGLY_ACIDIC", "ACIDIC", "SLIGHTLY_ACIDIC", "NEUTRAL", "ALKALINE"]
+FERTILITY_PROFILES = {"FERTILE", "POOR"}
+TERRAINS = {"SLOPE"}
+DRAINAGES = {"GOOD"}
 PLANT_KEYS = {"id", "name_key", "growth", "climate", "water", "soil", "fertility", "ph", "elevation_m", "salt_tolerant",
               "terrain", "drainage", "frost_free", "island_bonus", "worldwide", "homeland", "line", "shade", "fire_pioneer",
               "fog", "use",
@@ -36,21 +37,21 @@ PLANT_KEYS = {"id", "name_key", "growth", "climate", "water", "soil", "fertility
 SOIL_KEYS = {"prefer", "tolerate", "only", "exclude"}
 CLIMATE_CONDITION_KEYS = {"weight", "water", "elevation_m", "coast_km"}
 # Wuchsformen im Wasser: Der Boden der Zelle zählt für sie nicht.
-SOIL_FREE_FORMS = {"WASSERPFLANZE", "ALGE"}
+SOIL_FREE_FORMS = {"AQUATIC", "ALGA"}
 
 # Annahmen (welt_konfiguration.md Abschnitt 12, O - Vorschlag): Bodengewicht nach Fruchtbarkeit des Bodens (0–5)
-# je Profil der Pflanze. Ohne Angabe meiden Pflanzen arme Böden etwas, ARM verträgt sie, FRUCHTBAR braucht reiche.
+# je Profil der Pflanze. Ohne Angabe meiden Pflanzen arme Böden etwas, POOR verträgt sie, FERTILE braucht reiche.
 FERTILITY_WEIGHTS = {
     None: [0.1, 0.6, 0.8, 1.0, 1.0, 1.0],
-    "ARM": [0.1, 1.0, 1.0, 1.0, 1.0, 1.0],
-    "FRUCHTBAR": [0.05, 0.3, 0.5, 0.75, 1.0, 1.0],
+    "POOR": [0.1, 1.0, 1.0, 1.0, 1.0, 1.0],
+    "FERTILE": [0.05, 0.3, 0.5, 0.75, 1.0, 1.0],
 }
 PREFER_OTHERS = 0.6       # nicht bevorzugte Böden, wenn eine Pflanze bevorzugte hat
 TOLERATE_MIN = 0.8        # tolerierte Böden mindestens so viel
 PH_MISMATCH = 0.3         # pH-Spanne von Boden und Pflanze überschneidet sich nicht
-DRAINAGE_EXCLUDE = {"GUT": ["gley", "moor"]}
-SALT_SOIL = "salzboden"
-ICE_SOIL = "eis"
+DRAINAGE_EXCLUDE = {"GOOD": ["gley", "bog"]}
+SALT_SOIL = "saline"
+ICE_SOIL = "ice"
 
 
 def _load(path):
@@ -106,7 +107,7 @@ def _ph_overlaps(plant_ph, soil_ph):
 
 
 def soil_weights(entry, soils):
-    """Gewicht je Boden (Reihenfolge wie boeden.yaml) aus Fruchtbarkeit, Vorlieben, pH und Salz."""
+    """Gewicht je Boden (Reihenfolge wie soils.yaml) aus Fruchtbarkeit, Vorlieben, pH und Salz."""
     profile = FERTILITY_WEIGHTS[entry.get("fertility")]
     spec = entry.get("soil") or {}
     excluded = set(spec.get("exclude") or []) | set(DRAINAGE_EXCLUDE.get(entry.get("drainage"), []))
@@ -167,7 +168,7 @@ def read_plants(koeppen_ids, soils, regions):
             id=plant_id, entry=entry, growth=entry["growth"], climate=_climate(entry, koeppen_ids),
             water=entry["water"], use=set(entry["use"]), soil_weights=soil_weights(entry, soils),
             elevation_m=_check_range(plant_id, "elevation_m", entry["elevation_m"]) if "elevation_m" in entry else None,
-            hang=entry.get("terrain") == "HANG", frost_free=bool(entry.get("frost_free")),
+            hang=entry.get("terrain") == "SLOPE", frost_free=bool(entry.get("frost_free")),
             island_bonus=bool(entry.get("island_bonus")), line=bool(entry.get("line")), homeland=homeland,
             active=entry.get("active", True), soil_free=entry["growth"] in SOIL_FREE_FORMS,
         ))

@@ -1,0 +1,253 @@
+# Materialien (lore/materialien_und_boeden.md Abschnitt 5, Verfahren lore/welt_konfiguration.md Abschnitt 10).
+# Eingabe von tools/gestein.py (Kategorie ROCK, rule.kind share/occurrence) und tools/lagerstaetten.py (Abschnitte
+# 5.2–5.6, rule.kind deposit) und zugleich Metadaten fürs Spiel.
+#
+# rarity: Zielklasse (Zielwerte, Design-Referenz Abschnitt 4), target_cover in rarity_classes.
+# rule.kind:
+#   share       Anteil am Grundgestein aus rock_shares; Layer = Anteil (Summe aller Anteile je Landzelle 255)
+#   occurrence  Vorkommen; Layer 0–255, 255 = ergiebigste Stelle. Eignung = rooms (Gewicht je Gesteinsraum)
+#               × source (Anteil bzw. Wert eines anderen Layers, ab min_source) × near_volcanoes (wie bei deposit)
+#               × Rauschen der distribution, danach Schwellwert so, dass die Abdeckung target_cover trifft.
+#   deposit     Lagerstätte (tools/lagerstaetten.py); Eignung = Produkt aller Bedingungen, je 0–1 pro Zelle:
+#                 rooms {RAUM: Gewicht}        weiches Gewicht der Gesteinsräume (Summe)
+#                 source / sources, combine    Wert anderer Layer (Gestein oder Lagerstätte) ab min_source (presence: true
+#                                              = nur ob vorhanden, Faktor 1);
+#                                              combine any = größter, all = kleinster Wert (beide nötig)
+#                 koeppen [Klassen]            nur in diesen Köppen-Klassen; exclude_koeppen: nicht in diesen
+#                 soils [Böden]                Summe der Bodenanteile aus soils.bin
+#                 wetland: true                Feuchtgebietsanteil aus soil_moisture.bin
+#                 flat: true                   flaches Gelände (Faktor fällt bis 0,4 % Gefälle auf 0)
+#                 coast_km / lakes_km          höchstens so weit vom Meer bzw. von einem Binnengewässer
+#                 rivers: true                 im Streifen ganzjähriger Flüsse
+#                 near_rooms {RAUM: km}        höchstens so weit von einem dieser Gesteinsräume
+#                 min_elevation_m / max_elevation_m   Höhe
+#                 chains [Ketten], chain_km    höchstens so weit von diesen Ketten aus lore/gesteinsraeume.yaml
+#                 near_volcanoes { km, states, origins, share }   Fundorte an Vulkanen aus data/world/volcanoes.yaml
+#                                              mit diesen Zuständen und Herkünften (ohne origins: alle), nur LOCALIZED:
+#                                              je Vulkan ein Fundort am Gipfel statt verstreuter Punkte, aber nur an
+#                                              dem Anteil share der Vulkane (fest je Eintrag und Vulkan); Faktor 1 bis
+#                                              km/2, dann linear bis 0 bei km, mal Ergiebigkeit 0,4–1 (T-124)
+#                 weight                       fester Faktor
+#                 any_of [Bedingungen]         größter Wert der Teilbedingungen (oder)
+#               Dazu: sites_per_region { min_km2 } (LOCALIZED: je zusammenhängendem geeignetem Gebiet ab min_km2 ein
+#               Fundort statt Abdeckung, Ergiebigkeit nach Größe des Gebiets), placer: true (LOCALIZED mit Seife).
+#               Verteilung PLACER: Quelle flussabwärts angereichert (tools/seifen.py).
+
+rarity_classes:   # Zielabdeckung in % der Landfläche (O - Vorschlag: geometrische Mitte der Klasse)
+  VERY_COMMON: 30.0
+  COMMON: 10.0
+  MODERATE: 2.2
+  RARE: 0.3
+  VERY_RARE: 0.03
+  EXTREMELY_RARE: 0.005
+
+# Gesteinsanteile je Gesteinsraum in Prozent (Abschnitt 3). Travertin ist ein punktuelles Vorkommen (Abschnitt 5.1),
+# sein Anteil im RIFT ist Tonstein zugeschlagen.
+rock_shares:
+  CRATON: { granite: 30, gneiss: 25, sandstone: 15, limestone: 10, quartzite: 10, basalt: 5, slate: 5 }
+  OLD_OROGEN: { granite: 30, slate: 20, gneiss: 15, sandstone: 15, quartzite: 10, limestone: 10 }
+  COLLISION: { gneiss: 25, granite: 20, limestone: 20, slate: 15, marble: 10, quartzite: 10 }
+  OPHIOLITE: { serpentinite: 50, basalt: 35, limestone: 15 }
+  CONTINENTAL_ARC: { andesite: 35, granite: 20, basalt: 15, tuff: 15, sandstone: 10, porphyry: 5 }
+  ISLAND_ARC: { andesite: 35, basalt: 30, tuff: 20, limestone: 15 }
+  HOTSPOT: { basalt: 70, tuff: 25, andesite: 5 }
+  RIFT: { basalt: 40, sandstone: 20, mudstone: 25, tuff: 15 }
+  BASIN: { sandstone: 30, limestone: 25, mudstone: 25, chalk: 10, gypsum: 10 }
+  ICE_SHEET: { gneiss: 50, granite: 50 }
+
+materials:
+  # Anteile am Grundgestein
+  - { id: granite, name_key: MATERIAL_GRANITE, category: ROCK, rarity: VERY_COMMON, distribution: WIDESPREAD, color: [205, 160, 150], rule: { kind: share } }
+  - { id: gneiss, name_key: MATERIAL_GNEISS, category: ROCK, rarity: COMMON, distribution: WIDESPREAD, color: [150, 145, 160], rule: { kind: share } }
+  - { id: quartzite, name_key: MATERIAL_QUARTZITE, category: ROCK, rarity: COMMON, distribution: WIDESPREAD, color: [235, 225, 210], rule: { kind: share } }
+  - { id: basalt, name_key: MATERIAL_BASALT, category: ROCK, rarity: COMMON, distribution: WIDESPREAD, color: [60, 60, 70], rule: { kind: share } }
+  - { id: andesite, name_key: MATERIAL_ANDESITE, category: ROCK, rarity: MODERATE, distribution: WIDESPREAD, color: [110, 100, 110], rule: { kind: share } }
+  - { id: tuff, name_key: MATERIAL_TUFF, category: ROCK, rarity: MODERATE, distribution: WIDESPREAD, color: [190, 170, 120], rule: { kind: share } }
+  - { id: porphyry, name_key: MATERIAL_PORPHYRY, category: ROCK, rarity: RARE, distribution: CLUSTERED, color: [140, 50, 60], rule: { kind: share } }
+  - { id: limestone, name_key: MATERIAL_LIMESTONE, category: ROCK, rarity: VERY_COMMON, distribution: WIDESPREAD, color: [225, 220, 180], rule: { kind: share } }
+  - { id: chalk, name_key: MATERIAL_CHALK, category: ROCK, rarity: MODERATE, distribution: WIDESPREAD, color: [250, 250, 240], rule: { kind: share } }
+  - { id: marble, name_key: MATERIAL_MARBLE, category: ROCK, rarity: MODERATE, distribution: CLUSTERED, color: [240, 235, 235], rule: { kind: share } }
+  - { id: sandstone, name_key: MATERIAL_SANDSTONE, category: ROCK, rarity: VERY_COMMON, distribution: WIDESPREAD, color: [215, 170, 110], rule: { kind: share } }
+  - { id: mudstone, name_key: MATERIAL_MUDSTONE, category: ROCK, rarity: COMMON, distribution: WIDESPREAD, color: [150, 120, 95], rule: { kind: share } }
+  - { id: slate, name_key: MATERIAL_SLATE, category: ROCK, rarity: MODERATE, distribution: WIDESPREAD, color: [80, 90, 105], rule: { kind: share } }
+  - { id: serpentinite, name_key: MATERIAL_SERPENTINITE, category: ROCK, rarity: RARE, distribution: CLUSTERED, color: [40, 110, 80], rule: { kind: share } }
+  - { id: gypsum, name_key: MATERIAL_GYPSUM, category: SALT, rarity: MODERATE, distribution: CLUSTERED, color: [245, 240, 225], rule: { kind: share } }
+
+  # Vorkommen
+  - { id: obsidian, name_key: MATERIAL_OBSIDIAN, category: ROCK, rarity: RARE, distribution: LOCALIZED, color: [30, 25, 35],
+      rule: { kind: occurrence, near_volcanoes: { km: 40, states: [ACTIVE, DORMANT], origins: [CONTINENTAL_ARC, CONTINENTAL_HOTSPOT, RIFT], share: 0.8 } } }
+  - { id: pumice, name_key: MATERIAL_PUMICE, category: ROCK, rarity: RARE, distribution: LOCALIZED, color: [230, 225, 210],
+      rule: { kind: occurrence, near_volcanoes: { km: 80, states: [ACTIVE, DORMANT], origins: [CONTINENTAL_ARC, CONTINENTAL_HOTSPOT, RIFT], share: 0.6 } } }
+  - { id: travertine, name_key: MATERIAL_TRAVERTINE, category: ROCK, rarity: RARE, distribution: LOCALIZED, color: [230, 210, 170],
+      rule: { kind: occurrence, rooms: { RIFT: 1.0, BASIN: 1.0 }, source: limestone, min_source: 0.15, source_rooms: [BASIN] } }
+  - { id: white_marble, name_key: MATERIAL_WHITE_MARBLE, category: ROCK, rarity: VERY_RARE, distribution: LOCALIZED, color: [255, 255, 255],
+      rule: { kind: occurrence, source: marble, min_source: 0.1 } }
+  - { id: soapstone, name_key: MATERIAL_SOAPSTONE, category: ROCK, rarity: RARE, distribution: DERIVED, color: [120, 150, 130],
+      rule: { kind: occurrence, source: serpentinite, min_source: 0.1 } }
+  - { id: alabaster, name_key: MATERIAL_ALABASTER, category: ROCK, rarity: RARE, distribution: DERIVED, color: [250, 245, 235],
+      rule: { kind: occurrence, source: gypsum, min_source: 0.1 } }
+
+  # ---------------------------------------------------------------------------------------------------------------------
+  # Lagerstätten (Abschnitte 5.2–5.6), erzeugt von tools/lagerstaetten.py. Eignung = Produkt der Bedingungen
+  # (Schlüssel siehe Kopf), danach wie die Vorkommen auf die Zielabdeckung kalibriert.
+
+  # 5.2 Erze
+  - { id: banded_iron, name_key: MATERIAL_BANDED_IRON, category: ORE, rarity: MODERATE, distribution: CLUSTERED, color: [150, 60, 50],
+      rule: { kind: deposit, rooms: { CRATON: 1.0 } } }
+  - { id: bog_iron, name_key: MATERIAL_BOG_IRON, category: ORE, rarity: MODERATE, distribution: CLUSTERED, color: [120, 80, 40],
+      rule: { kind: deposit, wetland: true, koeppen: [Cfb, Cfc, Dfb, Dfc, Dwb, Dwc] } }
+  - { id: laterite_iron, name_key: MATERIAL_LATERITE_IRON, category: ORE, rarity: MODERATE, distribution: WIDESPREAD, color: [180, 70, 40],
+      rule: { kind: deposit, soils: [laterite], flat: true, koeppen: [Af, Am, Aw] } }
+  - { id: magnetite, name_key: MATERIAL_MAGNETITE, category: ORE, rarity: MODERATE, distribution: CLUSTERED, color: [60, 60, 70],
+      rule: { kind: deposit, rooms: { COLLISION: 1.0, OLD_OROGEN: 1.0, CONTINENTAL_ARC: 1.0 }, sources: [granite, limestone], combine: all, min_source: 0.05 } }
+  - { id: hematite, name_key: MATERIAL_HEMATITE, category: ORE, rarity: MODERATE, distribution: CLUSTERED, color: [160, 40, 40],
+      rule: { kind: deposit, rooms: { BASIN: 1.0, OLD_OROGEN: 1.0 }, sources: [limestone, sandstone], combine: any } }
+  - { id: iron_sand, name_key: MATERIAL_IRON_SAND, category: ORE, rarity: MODERATE, distribution: PLACER, color: [40, 40, 50],
+      rule: { kind: deposit, sources: [basalt, andesite, granite], combine: any } }
+  - { id: meteoric_iron, name_key: MATERIAL_METEORIC_IRON, category: ORE, rarity: EXTREMELY_RARE, distribution: LOCALIZED, color: [200, 200, 210],
+      rule: { kind: deposit } }
+  - { id: native_copper, name_key: MATERIAL_NATIVE_COPPER, category: ORE, rarity: RARE, distribution: CLUSTERED, color: [210, 110, 50],
+      rule: { kind: deposit, rooms: { HOTSPOT: 1.0, RIFT: 1.0, CRATON: 0.3 }, source: basalt, min_source: 0.1 } }
+  - { id: porphyry_copper, name_key: MATERIAL_PORPHYRY_COPPER, category: ORE, rarity: MODERATE, distribution: CLUSTERED, color: [40, 170, 140],
+      rule: { kind: deposit, rooms: { CONTINENTAL_ARC: 1.0, ISLAND_ARC: 1.0 } } }
+  - { id: sedimentary_copper, name_key: MATERIAL_SEDIMENTARY_COPPER, category: ORE, rarity: MODERATE, distribution: CLUSTERED, color: [60, 150, 120],
+      rule: { kind: deposit, rooms: { RIFT: 1.0, BASIN: 1.0 } } }
+  # Kupfer in Erzgängen der Gebirge (2026-10-25), damit Kupfer nicht nur an Küsten- und Inselbögen liegt
+  - { id: vein_copper, name_key: MATERIAL_VEIN_COPPER, category: ORE, rarity: RARE, distribution: CLUSTERED, color: [70, 180, 150],
+      rule: { kind: deposit, rooms: { COLLISION: 1.0, OLD_OROGEN: 1.0 } } }
+  # Zinn: ein Fundort je Granitgebiet ab 300 000 km², Ergiebigkeit nach Größe des Gebiets (T-128, Entscheidung 2026-12-06)
+  - { id: tin, name_key: MATERIAL_TIN, category: ORE, rarity: VERY_RARE, distribution: LOCALIZED, color: [200, 200, 220],
+      rule: { kind: deposit, sites_per_region: { min_km2: 300000 }, rooms: { COLLISION: 1.0, OLD_OROGEN: 1.0 }, source: granite, min_source: 0.2 } }
+  - { id: placer_tin, name_key: MATERIAL_PLACER_TIN, category: ORE, rarity: VERY_RARE, distribution: PLACER, color: [170, 170, 200],
+      rule: { kind: deposit, source: tin } }
+  - { id: tungsten, name_key: MATERIAL_TUNGSTEN, category: ORE, rarity: VERY_RARE, distribution: DERIVED, color: [90, 90, 110],
+      rule: { kind: deposit, source: tin } }
+  - { id: bismuth, name_key: MATERIAL_BISMUTH, category: ORE, rarity: RARE, distribution: DERIVED, color: [220, 170, 220],
+      rule: { kind: deposit, sources: [tin, silver], combine: any } }
+  - { id: gold, name_key: MATERIAL_GOLD, category: ORE, rarity: RARE, distribution: LOCALIZED, color: [255, 205, 30],
+      rule: { kind: deposit, rooms: { CONTINENTAL_ARC: 1.0, CRATON: 1.0, OLD_OROGEN: 1.0 } } }
+  - { id: placer_gold, name_key: MATERIAL_PLACER_GOLD, category: ORE, rarity: RARE, distribution: PLACER, color: [230, 180, 40],
+      rule: { kind: deposit, source: gold } }
+  # Silber auch im Bleierz (silberhaltiger Bleiglanz, 2026-10-25); MODERATE statt RARE, damit es erreichbar ist (T-089)
+  - { id: silver, name_key: MATERIAL_SILVER, category: ORE, rarity: MODERATE, distribution: CLUSTERED, color: [190, 195, 210],
+      rule: { kind: deposit, any_of: [{ rooms: { CONTINENTAL_ARC: 1.0, COLLISION: 0.5, OPHIOLITE: 0.5 } }, { source: lead, presence: true, weight: 0.7 }] } }
+  - { id: native_silver, name_key: MATERIAL_NATIVE_SILVER, category: ORE, rarity: VERY_RARE, distribution: DERIVED, color: [235, 235, 245],
+      rule: { kind: deposit, source: silver, min_source: 0.2 } }
+  # Blei auch in Kalkstein-Becken und im Kraton (Blei-Zink-Lager im Kalk, 2026-10-25); trägt Silber mit
+  - { id: lead, name_key: MATERIAL_LEAD, category: ORE, rarity: MODERATE, distribution: CLUSTERED, color: [100, 100, 120],
+      rule: { kind: deposit, any_of: [{ rooms: { CONTINENTAL_ARC: 1.0 } }, { rooms: { COLLISION: 1.0, OPHIOLITE: 1.0 }, source: limestone, min_source: 0.05 },
+                                      { rooms: { BASIN: 1.0, CRATON: 1.0 }, source: limestone, min_source: 0.25, weight: 0.7 }] } }
+  - { id: zinc, name_key: MATERIAL_ZINC, category: ORE, rarity: MODERATE, distribution: DERIVED, color: [150, 160, 170],
+      rule: { kind: deposit, source: lead } }
+  - { id: mercury, name_key: MATERIAL_MERCURY, category: ORE, rarity: VERY_RARE, distribution: LOCALIZED, color: [200, 30, 40],
+      rule: { kind: deposit, rooms: { CONTINENTAL_ARC: 1.0, RIFT: 1.0, HOTSPOT: 1.0 } } }
+  - { id: chromium, name_key: MATERIAL_CHROMIUM, category: ORE, rarity: RARE, distribution: DERIVED, color: [90, 130, 100],
+      rule: { kind: deposit, source: serpentinite, min_source: 0.1 } }
+  - { id: nickel, name_key: MATERIAL_NICKEL, category: ORE, rarity: RARE, distribution: DERIVED, color: [130, 160, 120],
+      rule: { kind: deposit, source: serpentinite, min_source: 0.05 } }
+  - { id: platinum, name_key: MATERIAL_PLATINUM, category: ORE, rarity: EXTREMELY_RARE, distribution: PLACER, color: [225, 225, 230],
+      rule: { kind: deposit, source: serpentinite, min_source: 0.1 } }
+  - { id: manganese, name_key: MATERIAL_MANGANESE, category: ORE, rarity: MODERATE, distribution: CLUSTERED, color: [70, 50, 60],
+      rule: { kind: deposit, any_of: [{ rooms: { BASIN: 1.0 } }, { soils: [laterite] }] } }
+  - { id: cobalt, name_key: MATERIAL_COBALT, category: ORE, rarity: RARE, distribution: DERIVED, color: [40, 70, 200],
+      rule: { kind: deposit, sources: [sedimentary_copper, porphyry_copper, vein_copper], combine: any } }
+  - { id: antimony, name_key: MATERIAL_ANTIMONY, category: ORE, rarity: RARE, distribution: LOCALIZED, color: [150, 150, 160],
+      rule: { kind: deposit, rooms: { COLLISION: 1.0, CONTINENTAL_ARC: 1.0 } } }
+  - { id: arsenic, name_key: MATERIAL_ARSENIC, category: ORE, rarity: RARE, distribution: DERIVED, color: [190, 200, 150],
+      rule: { kind: deposit, sources: [porphyry_copper, gold, silver], combine: any } }
+  - { id: bauxite, name_key: MATERIAL_BAUXITE, category: ORE, rarity: MODERATE, distribution: WIDESPREAD, color: [200, 120, 80],
+      rule: { kind: deposit, rooms: { CRATON: 1.0, OLD_OROGEN: 1.0 }, koeppen: [Af, Am, Aw], soils: [laterite], flat: true } }
+
+  # 5.3 Brennstoffe. Steinkohle eher am Rand zum Gebirge, Braunkohle in Becken unter 200 m (O - Vorschlag)
+  - { id: coal, name_key: MATERIAL_COAL, category: FUEL, rarity: MODERATE, distribution: CLUSTERED, color: [30, 30, 30],
+      rule: { kind: deposit, any_of: [{ rooms: { BASIN: 1.0 }, min_elevation_m: 200 }, { rooms: { BASIN: 1.0, CRATON: 1.0 }, near_rooms: { OLD_OROGEN: 300 } }] } }
+  - { id: lignite, name_key: MATERIAL_LIGNITE, category: FUEL, rarity: MODERATE, distribution: CLUSTERED, color: [90, 70, 50],
+      rule: { kind: deposit, rooms: { BASIN: 1.0 }, max_elevation_m: 200 } }
+  - { id: peat, name_key: MATERIAL_PEAT, category: FUEL, rarity: MODERATE, distribution: WIDESPREAD, color: [70, 55, 40],
+      rule: { kind: deposit, wetland: true, koeppen: [Cfb, Cfc, Dfb, Dfc, Dwc, ET] } }
+  - { id: bitumen, name_key: MATERIAL_BITUMEN, category: FUEL, rarity: RARE, distribution: LOCALIZED, color: [15, 15, 20],
+      rule: { kind: deposit, rooms: { BASIN: 1.0 }, any_of: [{ weight: 0.3 }, { near_rooms: { COLLISION: 400, CONTINENTAL_ARC: 400 } }] } }
+  - { id: oil_shale, name_key: MATERIAL_OIL_SHALE, category: FUEL, rarity: RARE, distribution: CLUSTERED, color: [60, 50, 45],
+      rule: { kind: deposit, rooms: { BASIN: 1.0 } } }
+
+  # 5.4 Salze. Salzseen und Salzpfannen über den Boden salzboden (Entscheidung 2026-10-24); der liegt seit T-117 in
+  # Senken, deren Wasser in einem Endsee oder einer Endsenke endet, und am Ufer der Endseen. Natron deshalb nicht mehr an
+  # jedem See im Trockenklima (Durchflussseen sind Süßwasser), nur über salzboden und an Grabenseen (2026-12-03).
+  # Steinsalz in allen Becken: Salzlager sind älter als das heutige Klima, über ihnen treten Solequellen aus. Meersalz an
+  # allen flachen Küsten außer den kalten (2026-10-25).
+  - { id: rock_salt, name_key: MATERIAL_ROCK_SALT, category: SALT, rarity: MODERATE, distribution: CLUSTERED, color: [240, 240, 240],
+      rule: { kind: deposit, any_of: [{ rooms: { BASIN: 1.0 } }, { soils: [saline] }] } }
+  - { id: sea_salt, name_key: MATERIAL_SEA_SALT, category: SALT, rarity: MODERATE, distribution: WIDESPREAD, color: [230, 240, 250],
+      rule: { kind: deposit, coast_km: 30, flat: true, exclude_koeppen: [Dfc, Dfd, Dsc, Dsd, Dwc, Dwd, ET, EF] } }
+  - { id: natron, name_key: MATERIAL_NATRON, category: SALT, rarity: RARE, distribution: LOCALIZED, color: [235, 225, 200],
+      rule: { kind: deposit, any_of: [{ soils: [saline] }, { rooms: { RIFT: 1.0 }, lakes_km: 100 }] } }
+  - { id: saltpeter, name_key: MATERIAL_SALTPETER, category: SALT, rarity: RARE, distribution: LOCALIZED, color: [245, 235, 210],
+      rule: { kind: deposit, any_of: [{ koeppen: [BWh, BWk] }, { source: limestone, min_source: 0.3, weight: 0.3 }] } }
+  - { id: potash, name_key: MATERIAL_POTASH, category: SALT, rarity: RARE, distribution: DERIVED, color: [230, 150, 150],
+      rule: { kind: deposit, source: rock_salt, rooms: { BASIN: 1.0 } } }
+  - { id: borax, name_key: MATERIAL_BORAX, category: SALT, rarity: VERY_RARE, distribution: LOCALIZED, color: [250, 250, 230],
+      rule: { kind: deposit, source: natron, any_of: [{ koeppen: [BWh, BWk] }, { rooms: { RIFT: 1.0 } }] } }
+
+  # 5.5 Industrieminerale
+  - { id: clay, name_key: MATERIAL_CLAY, category: INDUSTRIAL, rarity: VERY_COMMON, distribution: WIDESPREAD, color: [180, 120, 90],
+      rule: { kind: deposit, any_of: [{ source: mudstone, min_source: 0.05 }, { rivers: true }, { soils: [alluvial, vertisol, gley] }, { max_elevation_m: 200, weight: 0.5 }] } }
+  - { id: kaolin, name_key: MATERIAL_KAOLIN, category: INDUSTRIAL, rarity: RARE, distribution: CLUSTERED, color: [250, 250, 250],
+      rule: { kind: deposit, source: granite, min_source: 0.2, koeppen: [Af, Am, Aw, Cfa, Cwa] } }
+  - { id: quartz_sand, name_key: MATERIAL_QUARTZ_SAND, category: INDUSTRIAL, rarity: COMMON, distribution: WIDESPREAD, color: [245, 230, 180],
+      rule: { kind: deposit, any_of: [{ soils: [sand] }, { coast_km: 30 }, { koeppen: [BWh, BWk] }, { rivers: true, weight: 0.5 }] } }
+  - { id: flint, name_key: MATERIAL_FLINT, category: INDUSTRIAL, rarity: MODERATE, distribution: DERIVED, color: [80, 80, 90],
+      rule: { kind: deposit, source: chalk, min_source: 0.05 } }
+  - { id: chert, name_key: MATERIAL_CHERT, category: INDUSTRIAL, rarity: MODERATE, distribution: DERIVED, color: [150, 110, 90],
+      rule: { kind: deposit, source: limestone, min_source: 0.1 } }
+  - { id: graphite, name_key: MATERIAL_GRAPHITE, category: INDUSTRIAL, rarity: RARE, distribution: LOCALIZED, color: [50, 50, 55],
+      rule: { kind: deposit, rooms: { OLD_OROGEN: 1.0, COLLISION: 1.0 } } }
+  - { id: mica, name_key: MATERIAL_MICA, category: INDUSTRIAL, rarity: MODERATE, distribution: CLUSTERED, color: [210, 200, 170],
+      rule: { kind: deposit, source: granite, min_source: 0.2 } }
+  - { id: sulfur, name_key: MATERIAL_SULFUR, category: INDUSTRIAL, rarity: VERY_RARE, distribution: LOCALIZED, color: [240, 230, 60],
+      rule: { kind: deposit, near_volcanoes: { km: 20, states: [ACTIVE, DORMANT], share: 0.7 } } }
+  - { id: sedimentary_sulfur, name_key: MATERIAL_SEDIMENTARY_SULFUR, category: INDUSTRIAL, rarity: RARE, distribution: LOCALIZED, color: [220, 210, 70],
+      rule: { kind: deposit, rooms: { BASIN: 1.0 }, source: gypsum, min_source: 0.15 } }
+  - { id: ochre, name_key: MATERIAL_OCHRE, category: INDUSTRIAL, rarity: COMMON, distribution: WIDESPREAD, color: [200, 140, 50],
+      rule: { kind: deposit, soils: [laterite, tropical_red_earth] } }
+  - { id: emery, name_key: MATERIAL_EMERY, category: INDUSTRIAL, rarity: RARE, distribution: LOCALIZED, color: [70, 60, 80],
+      rule: { kind: deposit, rooms: { COLLISION: 1.0 }, source: marble, min_source: 0.05 } }
+  - { id: whetstone, name_key: MATERIAL_WHETSTONE, category: INDUSTRIAL, rarity: MODERATE, distribution: DERIVED, color: [120, 130, 140],
+      rule: { kind: deposit, sources: [slate, quartzite], combine: any, min_source: 0.1 } }
+
+  # 5.6 Edel- und Schmucksteine
+  - { id: garnet, name_key: MATERIAL_GARNET, category: GEMSTONE, rarity: MODERATE, distribution: CLUSTERED, color: [150, 20, 40],
+      rule: { kind: deposit, sources: [gneiss, slate], combine: any, min_source: 0.1 } }
+  - { id: agate, name_key: MATERIAL_AGATE, category: GEMSTONE, rarity: MODERATE, distribution: CLUSTERED, color: [190, 110, 80],
+      rule: { kind: deposit, source: basalt, min_source: 0.1 } }
+  - { id: rock_crystal, name_key: MATERIAL_ROCK_CRYSTAL, category: GEMSTONE, rarity: MODERATE, distribution: LOCALIZED, color: [230, 240, 250],
+      rule: { kind: deposit, rooms: { OLD_OROGEN: 1.0, COLLISION: 1.0, CONTINENTAL_ARC: 1.0, CRATON: 0.3 }, source: granite, min_source: 0.2 } }
+  - { id: topaz, name_key: MATERIAL_TOPAZ, category: GEMSTONE, rarity: RARE, distribution: LOCALIZED, color: [240, 180, 80],
+      rule: { kind: deposit, source: granite, min_source: 0.3 } }
+  - { id: tourmaline, name_key: MATERIAL_TOURMALINE, category: GEMSTONE, rarity: RARE, distribution: LOCALIZED, color: [210, 60, 120],
+      rule: { kind: deposit, source: granite, min_source: 0.3 } }
+  - { id: malachite, name_key: MATERIAL_MALACHITE, category: GEMSTONE, rarity: RARE, distribution: DERIVED, color: [20, 150, 80],
+      rule: { kind: deposit, sources: [porphyry_copper, sedimentary_copper, vein_copper], combine: any } }
+  - { id: azurite, name_key: MATERIAL_AZURITE, category: GEMSTONE, rarity: RARE, distribution: DERIVED, color: [30, 60, 190],
+      rule: { kind: deposit, sources: [porphyry_copper, sedimentary_copper, vein_copper], combine: any } }
+  - { id: turquoise, name_key: MATERIAL_TURQUOISE, category: GEMSTONE, rarity: RARE, distribution: DERIVED, color: [60, 200, 200],
+      rule: { kind: deposit, source: porphyry_copper, koeppen: [BWh, BWk, BSh, BSk] } }
+  - { id: opal, name_key: MATERIAL_OPAL, category: GEMSTONE, rarity: VERY_RARE, distribution: LOCALIZED, color: [200, 230, 240],
+      rule: { kind: deposit, rooms: { BASIN: 1.0 }, koeppen: [BWh, BWk, BSh, BSk] } }
+  # Jade: im Serpentinit. Gedacht war „bis 300 km an Küsten- oder Inselbögen“; in dieser Welt liegt Serpentinit aber nur
+  # an Kollisionszonen (Ophiolith), wo Meeresboden zwischen Kontinente gerät, und auch dort entsteht Jade.
+  - { id: jade, name_key: MATERIAL_JADE, category: GEMSTONE, rarity: VERY_RARE, distribution: DERIVED, color: [60, 160, 90],
+      rule: { kind: deposit, source: serpentinite } }
+  - { id: emerald, name_key: MATERIAL_EMERALD, category: GEMSTONE, rarity: VERY_RARE, distribution: LOCALIZED, color: [20, 180, 90],
+      rule: { kind: deposit, sources: [granite, slate], combine: all, min_source: 0.1 } }
+  - { id: ruby, name_key: MATERIAL_RUBY, category: GEMSTONE, rarity: VERY_RARE, distribution: LOCALIZED, color: [220, 20, 60],
+      rule: { kind: deposit, placer: true, rooms: { COLLISION: 1.0 }, source: marble, min_source: 0.05 } }
+  - { id: sapphire, name_key: MATERIAL_SAPPHIRE, category: GEMSTONE, rarity: VERY_RARE, distribution: LOCALIZED, color: [30, 70, 220],
+      rule: { kind: deposit, placer: true, any_of: [{ rooms: { COLLISION: 1.0 }, source: marble, min_source: 0.05 }, { source: basalt, min_source: 0.3 }] } }
+  - { id: lapis_lazuli, name_key: MATERIAL_LAPIS_LAZULI, category: GEMSTONE, rarity: EXTREMELY_RARE, distribution: LOCALIZED, color: [30, 50, 160],
+      rule: { kind: deposit, sources: [marble, granite], combine: all, min_source: 0.05 } }
+  # Diamant: nur in alten, hoch gelegenen Kratonkernen wie dem Nordschild (Entscheidung 2026-10-24)
+  - { id: diamond, name_key: MATERIAL_DIAMOND, category: GEMSTONE, rarity: EXTREMELY_RARE, distribution: LOCALIZED, color: [240, 250, 255],
+      rule: { kind: deposit, placer: true, rooms: { CRATON: 1.0 }, any_of: [{ chains: [north_shield], chain_km: 600 }, { min_elevation_m: 800, weight: 0.5 }] } }
+  # Bernstein: küstennahe Becken in heutigen Cf- und Df-Klimaten (Entscheidung 2026-10-24)
+  - { id: amber, name_key: MATERIAL_AMBER, category: GEMSTONE, rarity: RARE, distribution: LOCALIZED, color: [230, 150, 30],
+      rule: { kind: deposit, rooms: { BASIN: 1.0 }, coast_km: 200, koeppen: [Cfa, Cfb, Cfc, Dfa, Dfb, Dfc] } }

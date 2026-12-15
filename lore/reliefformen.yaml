@@ -1,0 +1,9 @@
+# Sonderformen der Seen für tools/relief_seen.py (lore/welt_konfiguration.md Abschnitt 4, Seen im Relief; T-119).
+# Punkte als Länge und Breite in Grad (Länge −180 bis 180, Ost positiv). Der Punkt muss im See liegen, den die
+# Wasserbilanz auf Version 8 ergibt; alle anderen Seen werden nach der allgemeinen Regel vertieft.
+# kind graben:  tiefe Rinne entlang des Sees bis max_depth_m unter dem Seespiegel, unregelmäßiges Ufer
+# kind krater:  uralter, abgetragener Einschlagskrater mit radius_km, Kraterboden floor_depth_m unter dem
+#               bisherigen Seespiegel, äußerer Ringwall, innerer Hügelring als Inselbogen, kein Zentralberg
+forms:
+  - { id: grabensee, kind: graben, lon: 70.0, lat: -12.5, max_depth_m: 1500 }
+  - { id: einschlagskrater, kind: krater, lon: 85.9, lat: -14.1, radius_km: 420, floor_depth_m: 800 }

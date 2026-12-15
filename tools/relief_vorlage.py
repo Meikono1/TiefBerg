@@ -4,7 +4,7 @@ Regeln: lore/welt_konfiguration.md Abschnitt 4 (Relief-Absichtskarte).
 Quellen:
   lore/Version 5 HM.png              Heightmap, 16 Bit, 8192 × 4096, Grauwert × 8849 m, Meer = 0
   lore/Version5 Meermaske.png        255 = Land, 0 = Meer, 8192 × 4096
-  data/world/gesteinsraeume.bin      Gesteinsraum je Zelle (tools/gesteinsraeume.py), 2160 × 1080
+  data/world/rock_provinces.bin      Gesteinsraum je Zelle (tools/gesteinsraeume.py), 2160 × 1080
 Ergebnis:
   lore/relief_absicht_vorlage.png    4096 × 2048, nur Klassenfarben (CLASSES), Meer dunkelblau
 Die nachgemalte Fassung speichert der Entwickler als lore/relief_absicht.png; dieses Werkzeug schreibt sie nie.
@@ -27,8 +27,8 @@ log = logging.getLogger("relief_vorlage")
 
 SRC_HEIGHT = ebenen.ROOT / "lore" / "Version 5 HM.png"
 SRC_MASK = ebenen.ROOT / "lore" / "Version5 Meermaske.png"
-SRC_ROOMS = "gesteinsraeume.bin"
-SRC_ROOMS_MAGIC = b"TBGR"
+SRC_ROOMS = "rock_provinces.bin"
+SRC_ROOMS_MAGIC = b"TBRP"
 OUT_IMAGE = ebenen.ROOT / "lore" / "relief_absicht_vorlage.png"
 WIDTH, HEIGHT = 4096, 2048
 SOURCE_WIDTH, SOURCE_HEIGHT = 8192, 4096
@@ -47,7 +47,7 @@ CLASSES = [
 ]
 CLASS_ID = {key: class_id for class_id, key, _ in CLASSES}
 
-# Gesteinsräume (data/world/gesteinsraeume.yaml), die junges Hochgebirge tragen
+# Gesteinsräume (data/world/rock_provinces.yaml), die junges Hochgebirge tragen
 YOUNG_ROOMS = {4, 5, 6, 7, 9}         # KOLLISION, OPHIOLITH, KUESTENBOGEN, INSELBOGEN, HOTSPOT
 OLD_ROOM = 3                          # ALTGEBIRGE
 BASIN_ROOM = 2                        # BECKEN

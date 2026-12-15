@@ -1,20 +1,20 @@
 """Berechnet die Flussebene: Hauptflüsse und Seen aus Höhe und Niederschlag (T-069, T-111).
 
 Regeln: lore/welt_konfiguration.md, Abschnitt 7. Quellen (Abschnitt 6):
-  lore/Version 8 HM.png                                        Heightmap (ebenen.HEIGHTMAP): Höhe, Küste, Senken
+  lore/Version 11 HM.png                                       Heightmap (ebenen.HEIGHTMAP): Höhe, Küste, Senken
   lore/world/climate-data/precipitation_annual                 Niederschlag mm/Jahr (Lauf 2026-10-23)
   lore/world/climate-data/temperature_annual_mean              Temperatur °C (für die Verdunstung)
   lore/flussvorgaben.yaml                                      von Hand vorgegebene Flussläufe
 Vergleich (nur Vorschau): lore/world/all-layers/06-rivers-raw.png (Lauf 2026-10-10)
 Ergebnis:
-  data/world/fluesse.bin         Kopf + ein Byte Größenklasse je Zelle (0 = kein Fluss), Raster der Klimazonen
-  data/world/fluesse.yaml        Größenklassen (ID, Namensschlüssel, Mindestabfluss, Farbe)
-  data/world/fliessrichtung.bin  Kopf + ein Byte Abflussrichtung je Zelle (T-075, Abschnitt 10; Werte siehe DIRECTION_*)
-  data/world/gewaesser.bin       Land, Ozean, Binnengewässer; dazu gewaesser.yaml und lore/gewaesser.png (tools/seen.py)
+  data/world/rivers.bin          Kopf + ein Byte Größenklasse je Zelle (0 = kein Fluss), Raster der Klimazonen
+  data/world/rivers.yaml         Größenklassen (ID, Namensschlüssel, Mindestabfluss, Farbe)
+  data/world/flow_direction.bin  Kopf + ein Byte Abflussrichtung je Zelle (T-075, Abschnitt 10; Werte siehe DIRECTION_*)
+  data/world/inland_waters.bin       Land, Ozean, Binnengewässer; dazu inland_waters.yaml und lore/gewaesser.png (tools/seen.py)
   lore/fluesse.png               Ergebnis; lore/fluesse_vergleich.png Ergebnis neben dem Vergleichsbild
   lore/fliessrichtung.png        Abflussrichtung als Farbton
 
-Läuft vor tools/klimazonen.py, das Land, Ozean und Binnengewässer aus gewaesser.bin übernimmt.
+Läuft vor tools/klimazonen.py, das Land, Ozean und Binnengewässer aus inland_waters.bin übernimmt.
 Aufruf aus dem Projektordner:  python tools/fluesse.py
 Benötigt numpy, Pillow, scipy, PyYAML, numba.
 """
@@ -44,15 +44,15 @@ SRC_TEMPERATURE = CLIMATE_DATA / "temperature_annual_mean"
 SRC_COURSES = ROOT / "lore" / "flussvorgaben.yaml"
 SRC_COMPARE = ROOT / "lore" / "world" / "all-layers" / "06-rivers-raw.png"
 OUT_DIR = ROOT / "data" / "world"
-OUT_RASTER = OUT_DIR / "fluesse.bin"
-OUT_TABLE = OUT_DIR / "fluesse.yaml"
-OUT_DIRECTION = OUT_DIR / "fliessrichtung.bin"
+OUT_RASTER = OUT_DIR / "rivers.bin"
+OUT_TABLE = OUT_DIR / "rivers.yaml"
+OUT_DIRECTION = OUT_DIR / "flow_direction.bin"
 OUT_IMAGE = ROOT / "lore" / "fluesse.png"
 OUT_COMPARE_IMAGE = ROOT / "lore" / "fluesse_vergleich.png"
 OUT_DIRECTION_IMAGE = ROOT / "lore" / "fliessrichtung.png"
 
-MAGIC = b"TBFL"
-DIRECTION_MAGIC = b"TBFR"
+MAGIC = b"TBRV"
+DIRECTION_MAGIC = b"TBFD"
 FORMAT_VERSION = 1
 WIDTH, HEIGHT = ebenen.GRID_SIZE
 
@@ -307,9 +307,9 @@ def find_lakes(receiver, order, elevation, ocean, sea_lakes, local, loss_m3s, ar
     return lakes
 
 
-def build():
+def build(meters):
+    """Flüsse und Seen aus einer Heightmap in Metern (ebenen.read_heightmap)."""
     width, height = WIDTH, HEIGHT
-    meters = ebenen.read_heightmap()
     ocean, sea_lakes = ebenen.water_on_grid(meters, width, height)
     elevation = ebenen.to_grid(ebenen.surface_m(meters), width, height)
     precipitation = read_climate(SRC_PRECIPITATION, width, height)
@@ -388,14 +388,14 @@ def drains_to_sink(directions):
             break
         target = jumped
     else:
-        raise ValueError("fliessrichtung.bin: Fließnetz enthält Kreise")
+        raise ValueError("flow_direction.bin: Fließnetz enthält Kreise")
     ends = flat[target] == DIRECTION_SINK
     log.info("Wasser endet in Endsee oder Endsenke: %d von %d Zellen", int(ends.sum()), int((flat != DIRECTION_SEA).sum()))
     return ends.reshape(height, width)
 
 
 def write_raster(values, path, magic):
-    """Format: 4 Byte Kennung („TBFL“ Größenklasse, 0 = kein Fluss; „TBFR“ Fließrichtung), dann uint32 Version, Breite,
+    """Format: 4 Byte Kennung („TBRV“ Größenklasse, 0 = kein Fluss; „TBFD“ Fließrichtung), dann uint32 Version, Breite,
     Höhe (Little Endian), danach Breite × Höhe Bytes, zeilenweise von Norden nach Süden, Spalten ab 180° W."""
     height, width = values.shape
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -460,7 +460,7 @@ def main():
     sys.stderr.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(funcName)s: %(message)s")
     try:
-        rivers, directions, lakes, ocean, area_km2 = build()
+        rivers, directions, lakes, ocean, area_km2 = build(ebenen.read_heightmap())
         counts = np.bincount(rivers.ravel(), minlength=DRY_CLASS[0] + 1)
         ids = [class_id for class_id, *_ in CLASSES] + [DRY_CLASS[0]]
         log.info("Zellen je Klasse: %s", {class_id: int(counts[class_id]) for class_id in ids})

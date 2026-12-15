@@ -121,17 +121,17 @@ public class FieldSamplerTests
         Assert.NotNull(field);
         Assert.True(field.IsLand);
         Assert.Equal(layerCount, field.Categories.Count + field.Amounts.Count);
-        Assert.Contains(FieldValues.Key("boeden", "hauptboden"), field.Categories.Keys);
-        Assert.Contains(field.Amounts, pair => pair.Key.StartsWith("pflanzen/", StringComparison.Ordinal) && pair.Value > 0);
+        Assert.Contains(FieldValues.Key("soils", "main_soil"), field.Categories.Keys);
+        Assert.Contains(field.Amounts, pair => pair.Key.StartsWith("plants/", StringComparison.Ordinal) && pair.Value > 0);
     }
 
     private static FieldSampler Create(byte[] zoneCells, LayerFile landMask, byte[]? categories = null)
     {
         var zones = new GridRaster(4, 2, zoneCells);
         byte[] categoryCells = categories ?? new byte[8];
-        byte[] file = LayerFileReaderTests.Build("TBLA", 1, 4, 2, ("a", Amounts), ("haupt", categoryCells));
+        byte[] file = LayerFileReaderTests.Build("TBDP", 1, 4, 2, ("a", Amounts), ("haupt", categoryCells));
         LayerFile? layers = new LayerFileReader(NullLogger<LayerFileReader>.Instance)
-            .TryRead(new BinaryFile("e.bin", file), "TBLA");
+            .TryRead(new BinaryFile("e.bin", file), "TBDP");
         Assert.NotNull(layers);
 
         FieldSampler? sampler = FieldSampler.TryCreate(NullLogger<FieldSampler>.Instance, landMask, zones, Zones,
@@ -168,30 +168,30 @@ public class FieldSamplerTests
             ?? throw new InvalidDataException(name);
 
         ZoneTable? zoneTable = new WorldTableLoader(NullLogger<WorldTableLoader>.Instance)
-            .TryLoadZones(new TextFile("klimazonen.yaml", File.ReadAllText(Path.Combine(world, "klimazonen.yaml"))));
+            .TryLoadZones(new TextFile("climate_zones.yaml", File.ReadAllText(Path.Combine(world, "climate_zones.yaml"))));
         Assert.NotNull(zoneTable);
-        GridRaster zones = Raster("klimazonen.bin", GridRasterReader.ZonesMagic);
+        GridRaster zones = Raster("climate_zones.bin", GridRasterReader.ZonesMagic);
         FieldRasterSource[] rasterSources =
         [
-            new("klimazone", zones, FieldValueKind.Category),
+            new("climate_zone", zones, FieldValueKind.Category),
             new("koeppen", Raster("koeppen.bin", GridRasterReader.KoeppenMagic), FieldValueKind.Category),
-            new("gesteinsraum", Raster("gesteinsraeume.bin", GridRasterReader.RockRoomsMagic), FieldValueKind.Category),
-            new("fluss", Raster("fluesse.bin", GridRasterReader.RiversMagic), FieldValueKind.Category),
-            new("gezeiten", Raster("gezeiten.bin", GridRasterReader.TidesMagic), FieldValueKind.Amount),
+            new("rock_province", Raster("rock_provinces.bin", GridRasterReader.RockProvincesMagic), FieldValueKind.Category),
+            new("river", Raster("rivers.bin", GridRasterReader.RiversMagic), FieldValueKind.Category),
+            new("tides", Raster("tides.bin", GridRasterReader.TidesMagic), FieldValueKind.Amount),
         ];
         var none = new HashSet<string>();
         FieldLayerSource[] layerSources =
         [
-            new("gestein", Layers("gestein.bin", LayerFileReader.RocksMagic), none),
-            new("lagerstaetten", Layers("lagerstaetten.bin", LayerFileReader.DepositsMagic), none),
-            new("boeden", Layers("boeden.bin", LayerFileReader.SoilsMagic), new HashSet<string> { "hauptboden" }),
-            new("bodenfeuchte", Layers("bodenfeuchte.bin", LayerFileReader.SoilMoistureMagic), none),
-            new("pflanzen", Layers("pflanzen.bin", LayerFileReader.PlantsMagic), none),
+            new("rocks", Layers("rocks.bin", LayerFileReader.RocksMagic), none),
+            new("deposits", Layers("deposits.bin", LayerFileReader.DepositsMagic), none),
+            new("soils", Layers("soils.bin", LayerFileReader.SoilsMagic), new HashSet<string> { "main_soil" }),
+            new("soil_moisture", Layers("soil_moisture.bin", LayerFileReader.SoilMoistureMagic), none),
+            new("plants", Layers("plants.bin", LayerFileReader.PlantsMagic), none),
         ];
         layerCount = rasterSources.Length + layerSources.Sum(source => source.File.LayerIds.Count);
 
         FieldSampler? sampler = FieldSampler.TryCreate(NullLogger<FieldSampler>.Instance,
-            Layers("landmaske.bin", LayerFileReader.LandMaskMagic), zones, zoneTable, rasterSources, layerSources);
+            Layers("landmask.bin", LayerFileReader.LandMaskMagic), zones, zoneTable, rasterSources, layerSources);
         Assert.NotNull(sampler);
         return sampler;
     }

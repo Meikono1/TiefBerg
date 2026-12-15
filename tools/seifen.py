@@ -1,7 +1,7 @@
 """Seifenlagerstätten: schwere Minerale flussabwärts anreichern (T-082); wird von tools/lagerstaetten.py aufgerufen.
 
 Regeln: lore/welt_konfiguration.md Abschnitt 10 (Seifenlagerstätten). Die Fließrichtung kommt aus
-data/world/fliessrichtung.bin (tools/fluesse.py): 0 = Meer, 1–8 = Nachbar aus fluesse.NEIGHBOURS, 9 = Mündung,
+data/world/flow_direction.bin (tools/fluesse.py): 0 = Meer, 1–8 = Nachbar aus fluesse.NEIGHBOURS, 9 = Mündung,
 10 = Endsee (der Transport endet dort).
 """
 
@@ -47,7 +47,7 @@ class FlowNetwork:
             step_km[index] = np.hypot(dy * cell_km_y, dx * cell_km_x[ys, xs])
         unknown = active & ~np.isin(directions, list(range(1, 9)) + [DIRECTION_SEA, DIRECTION_MOUTH, DIRECTION_SINK])
         if unknown.any():
-            raise ValueError(f"fliessrichtung.bin: {int(unknown.sum())} Landzellen mit unbekannter Richtung")
+            raise ValueError(f"flow_direction.bin: {int(unknown.sum())} Landzellen mit unbekannter Richtung")
         # In Binnengewässer und Meer endet der Transport
         has_target = self.receiver >= 0
         target_active = np.zeros(cells, bool)

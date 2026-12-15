@@ -4,7 +4,7 @@ Jedes Volk hat einen Mittelpunkt, einen Radius und ein Lebensraum-Profil. Daraus
 
 Das Profil beschreibt das natürliche Habitat, nicht die Grenze dessen, was ein Volk kann. Ein Gebirgsvolk gründet auch im Flachland Städte, wenn es dorthin zieht. Die Völker einer Kulturgruppe liegen bewusst nahe beieinander. Wo sich ihre Heimatgebiete überlappen, leben sie nebeneinander; ob daraus gemeinsame oder eigene Städte werden, entscheidet die Vorsimulation, nicht die Karte.
 
-Die Werte stehen als Daten in `data/peoples/lebensraum.yaml` (Profile) und `data/peoples/kulturen.yaml` (Kulturgruppen und Völker mit Mittelpunkt, Radius, Profilen und Bonus). Diese Datei beschreibt das Verfahren. Das gemalte Bild aus T-043 legt sich später über die berechneten Gebiete und hat dort Vorrang, wo es bemalt ist.
+Die Werte stehen als Daten in `data/peoples/habitats.yaml` (Profile) und `data/peoples/cultures.yaml` (Kulturgruppen und Völker mit Mittelpunkt, Radius, Profilen und Bonus). Diese Datei beschreibt das Verfahren. Das gemalte Bild aus T-043 legt sich später über die berechneten Gebiete und hat dort Vorrang, wo es bemalt ist.
 
 ## Berechnung
 
@@ -34,4 +34,6 @@ Sie haben noch kein berechnetes Gebiet und stehen nicht in den Daten, nur als Be
 ## Offen
 
 - O - Meeresvölker: wie sie zu einem Gebiet kommen.
-- O - Vier Mittelpunkte liegen auf der heutigen Karte im Wasser, diese Völker haben kein Heimatgebiet: Gnome (−126, 45; nächstes Land −119,4 / 44,9), Husky (−112, 67; −113,8 / 66,9), Girtablilu (−126, 32; −125,6 / 31,8) im Meer, Jackal (43, −18; 44,2 / −19,2) in einem Binnengewässer. CORALOR ist vorerst gestrichen; das Schaubild `voelkerkarte.png` zeigt sie noch. Das Schaubild `voelkerkarte.png` stammt aus einem älteren Stand der Küsten im Nordwesten.
+- O - Mittelpunkte in Seen (T-071, nach dem Klimalauf T-110): Saola (−98, 13), Axolotl (−111, −31), Viper (48, −8) und Pantherine (56, −3) liegen in Binnengewässern, die seit den gewachsenen Seen größer sind; sie haben kein Heimatgebiet. Die Harpyie (140, 26) steht an Land, ihr Einfluss erreicht aber kein Kerngebiet; Ursache noch nicht geprüft. Ob ein Seevolk wie die Axolotl vom Ufer seines Sees aus rechnet, ist offen. CORALOR ist vorerst gestrichen; das Schaubild `voelkerkarte.png` zeigt sie noch und stammt aus einem älteren Stand der Küsten im Nordwesten.
+- E - Neue Mittelpunkte statt Meer (2026-12-07, T-071): Gnome (−101,4 / 40,4) bei den Menschen, wo sie nach `humanic.md` ohnehin leben; Husky (−107,2 / 71,8) in der Mitte der Nordinsel, allein und rundum an der Küste; Girtablilu (−117,4 / 27,6) in der Wüste am großen Fluss, nahe Waldrand und See. Jackal liegt seit T-111 wieder an Land.
+- O - Die Fennari leben weit getrennt voneinander (Husky auf den Nordinseln im Westen, Wolfkin, Shepherd und Fennec auf dem Ostkontinent, Kitsune im fernen Osten), halten aber als Caniden zusammen. Wie dieser Zusammenhalt über die Entfernung funktioniert (Kontakt, Handel, Wanderung), ist offen.

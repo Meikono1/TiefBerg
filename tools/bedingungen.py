@@ -1,7 +1,7 @@
 """Bedingungen der Lagerstätten-Regeln (T-082); wird von tools/lagerstaetten.py genutzt.
 
 Eine Regel ist ein dict aus Bedingungen; jede liefert einen Faktor 0–1 je Zelle, die Faktoren werden multipliziert.
-Bedeutung der Schlüssel: Kopf von data/nature/materialien.yaml, Verfahren lore/welt_konfiguration.md Abschnitt 10.
+Bedeutung der Schlüssel: Kopf von data/nature/materials.yaml, Verfahren lore/welt_konfiguration.md Abschnitt 10.
 """
 
 import logging
@@ -9,6 +9,7 @@ import logging
 import numpy as np
 
 import ebenen
+import vulkane
 from gesteinsraeume import distance_to_polyline_km
 
 log = logging.getLogger("bedingungen")
@@ -18,7 +19,7 @@ FLAT_SLOPE = 0.004
 
 CONDITION_KEYS = {"rooms", "source", "sources", "combine", "min_source", "presence", "koeppen", "exclude_koeppen", "soils", "wetland", "flat",
                   "coast_km", "rivers", "lakes_km", "near_rooms", "min_elevation_m", "max_elevation_m", "chains",
-                  "chain_km", "weight", "any_of"}
+                  "chain_km", "near_volcanoes", "weight", "any_of"}
 
 
 def source_ids(condition):
@@ -45,6 +46,8 @@ def validate(condition, where, known):
                 raise ValueError(f"{where}: unbekannter Verweis {value!r} ({kind})")
     if condition.get("combine", "any") not in ("any", "all"):
         raise ValueError(f"{where}: combine {condition['combine']!r} ist weder any noch all")
+    if "near_volcanoes" in condition:
+        vulkane.check_near(condition["near_volcanoes"], where, sites=True)
     if "chains" in condition and "chain_km" not in condition:
         raise ValueError(f"{where}: chains braucht chain_km")
     for index, part in enumerate(condition.get("any_of") or []):
@@ -73,7 +76,8 @@ class Conditions:
             self._chain_km[chain_id] = distance_to_polyline_km(self.chains[chain_id]["points"], self.lon, self.lat)
         return self._chain_km[chain_id]
 
-    def factor(self, condition, layers):
+    def factor(self, condition, layers, entry_id):
+        """entry_id: Eintrag, für den gerechnet wird (Auswahl der Fundorte bei near_volcanoes)."""
         g = self.grids
         result = np.ones(g.land.shape)
         if "rooms" in condition:
@@ -113,8 +117,10 @@ class Conditions:
             result *= g.elevation < condition["max_elevation_m"]
         if "chains" in condition:
             result *= np.logical_or.reduce([self.chain_km(c) <= condition["chain_km"] for c in condition["chains"]])
+        if "near_volcanoes" in condition:
+            result *= vulkane.near_sites(condition["near_volcanoes"], g.land.shape, entry_id)
         if "weight" in condition:
             result *= condition["weight"]
         if condition.get("any_of"):
-            result *= np.maximum.reduce([self.factor(part, layers) for part in condition["any_of"]])
+            result *= np.maximum.reduce([self.factor(part, layers, entry_id) for part in condition["any_of"]])
         return result

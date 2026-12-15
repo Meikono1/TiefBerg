@@ -3,13 +3,14 @@
 Regeln und Zonen-IDs: lore/welt_konfiguration.md, Abschnitt 5; Köppen-Raster: Abschnitt 8.
 Quellen (alle aus demselben Lauf des World Climate Lab bzw. dessen Eingaben):
   lore/world/all-layers/02-climate_zones-raw.png  Köppen-Klassen als Legendenfarben, 8192 x 4096 (Lauf 2026-10-10)
-  lore/Version 8 HM.png          Heightmap, 16 Bit, 8192 x 4096 (ebenen.HEIGHTMAP), nur für Regel 3 (Hochgebirge)
-  data/world/gewaesser.bin       Land, Ozean und Binnengewässer (tools/fluesse.py, T-111); die Küste kommt aus der Heightmap
+  lore/Version 11 HM.png         Heightmap, 16 Bit, 8192 x 4096 (ebenen.HEIGHTMAP), nur für Regel 3 (Hochgebirge)
+  data/world/inland_waters.bin   Land, Ozean und Binnengewässer (tools/fluesse.py, T-111); die Küste kommt aus der Heightmap;
+                                 Seezellen, die in voller Auflösung überwiegend Land sind, werden Land (landmaske.mostly_land, T-122)
   lore/world/climate-data/climate_classes.json   Nummern der Köppen- und Meeresklassen (gleich in allen Läufen)
   lore/world/climate-data/*_month_*   Monatswerte (Lauf 2026-10-23), nur für Regel 8 (tools/koeppen_monate.py)
 Ergebnis:
-  data/world/klimazonen.bin      Kopf + ein Byte Zonen-ID je Pixel (Format siehe write_raster)
-  data/world/klimazonen.yaml     Zonentabelle (ID, Namensschlüssel, Farbe)
+  data/world/climate_zones.bin   Kopf + ein Byte Zonen-ID je Pixel (Format siehe write_raster)
+  data/world/climate_zones.yaml  Zonentabelle (ID, Namensschlüssel, Farbe)
   data/world/koeppen.bin         Kopf + ein Byte Köppen-Klasse je Pixel, gleiches Format
   data/world/koeppen.yaml        Klassentabelle (Nummer, Code, Zone, Farbe)
   lore/klimazonen.png, lore/koeppen.png   Bilder des Ergebnisses
@@ -30,6 +31,7 @@ from scipy import ndimage
 
 import ebenen
 import koeppen_monate
+import landmaske
 import seen
 from ebenen import label_wrapped, lat_of_rows, lon_of_cols
 
@@ -39,15 +41,15 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC_CLIMATE = ROOT / "lore" / "world" / "all-layers" / "02-climate_zones-raw.png"
 SRC_CLASSES = ROOT / "lore" / "world" / "climate-data" / "climate_classes.json"
 OUT_DIR = ROOT / "data" / "world"
-OUT_RASTER = OUT_DIR / "klimazonen.bin"
-OUT_TABLE = OUT_DIR / "klimazonen.yaml"
+OUT_RASTER = OUT_DIR / "climate_zones.bin"
+OUT_TABLE = OUT_DIR / "climate_zones.yaml"
 OUT_KOEPPEN = OUT_DIR / "koeppen.bin"
 OUT_KOEPPEN_TABLE = OUT_DIR / "koeppen.yaml"
 OUT_ZONES_IMAGE = ROOT / "lore" / "klimazonen.png"
 OUT_KOEPPEN_IMAGE = ROOT / "lore" / "koeppen.png"
 
 WIDTH, HEIGHT = ebenen.GRID_SIZE
-MAGIC = b"TBKZ"
+MAGIC = b"TBCZ"
 KOEPPEN_MAGIC = b"TBKP"
 FORMAT_VERSION = 1
 KOEPPEN_SYSTEMS = {"Koppen-Geiger", "Water"}
@@ -143,12 +145,13 @@ def fill_from_nearest(values, valid):
 
 
 def load_sources():
-    """Klimabild, mittlere Oberflächenhöhe je Zelle (Wasser = 0 m) sowie Land und Binnengewässer aus gewaesser.bin."""
+    """Klimabild, mittlere Oberflächenhöhe je Zelle (Wasser = 0 m) sowie Land und Binnengewässer aus inland_waters.bin."""
     if not SRC_CLIMATE.is_file():
         raise FileNotFoundError(f"Quelle fehlt: {SRC_CLIMATE}")
     climate = Image.open(SRC_CLIMATE).convert("RGB").resize((WIDTH, HEIGHT), Image.NEAREST)
     height = ebenen.to_grid(ebenen.surface_m(ebenen.read_heightmap()), WIDTH, HEIGHT)
     ocean, lakes = seen.read_water(WIDTH, HEIGHT)
+    lakes &= ~landmaske.mostly_land(lakes)
     land = ~ocean & ~lakes
     log.info("Quellen geladen: Klima %s, höchste Zelle %.0f m, Land %.1f %%, Binnengewässer %d Zellen",
              SRC_CLIMATE.name, height.max(), land.mean() * 100, int(lakes.sum()))
@@ -195,7 +198,7 @@ def classify(climate_rgb, numbers):
 
 
 def align_to_mask(zones, koeppen, land):
-    """Küste aus gewaesser.bin gilt: Landpixel mit Meeresfarbe bekommen die nächste Landzone und umgekehrt.
+    """Küste aus inland_waters.bin gilt: Landpixel mit Meeresfarbe bekommen die nächste Landzone und umgekehrt.
     Die Köppen-Klasse kommt vom selben Pixel wie die Zone."""
     is_land_zone = np.isin(zones, LAND_ZONES)
     wrong_land = land & ~is_land_zone
@@ -368,7 +371,7 @@ def build(numbers):
 
 
 def write_raster(values, path, magic):
-    """Format: 4 Byte Kennung („TBKZ“ Zonen, „TBKP“ Köppen), dann uint32 Version, Breite, Höhe (Little Endian),
+    """Format: 4 Byte Kennung („TBCZ“ Zonen, „TBKP“ Köppen), dann uint32 Version, Breite, Höhe (Little Endian),
     danach Breite × Höhe Bytes (Zonen-ID bzw. Köppen-Nummer), zeilenweise von Norden nach Süden, Spalten ab 180° W."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with open(path, "wb") as file:
@@ -397,7 +400,7 @@ def write_koeppen_table(numbers):
     color_of = {code: rgb for rgb, code in LEGEND.items()}
     lines = [
         "# Köppen-Klassen und Meeresklassen (lore/welt_konfiguration.md Abschnitt 8), Nummern wie in climate_classes.json.",
-        "# Erzeugt von tools/klimazonen.py, nicht von Hand ändern. zone: Zone aus klimazonen.yaml.",
+        "# Erzeugt von tools/klimazonen.py, nicht von Hand ändern. zone: Zone aus climate_zones.yaml.",
         f"raster: {OUT_KOEPPEN.name}",
         "classes:",
     ]

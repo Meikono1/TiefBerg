@@ -2,22 +2,23 @@
 
 Regeln: lore/welt_konfiguration.md Abschnitt 11, Inhalte: lore/materialien_und_boeden.md Abschnitt 6.
 Quellen:
-  data/nature/boeden.yaml          Böden, zonale Zuordnung, Übergänge und Überschreibungen
-  data/nature/materialien.yaml     welche Layer von gestein.bin Gesteinsanteile sind
-  data/world/klimazonen.bin        Land, Meer, Binnengewässer
+  data/nature/soils.yaml           Böden, zonale Zuordnung, Übergänge und Überschreibungen
+  data/nature/materials.yaml     welche Layer von rocks.bin Gesteinsanteile sind
+  data/world/climate_zones.bin     Land, Meer, Binnengewässer
   data/world/koeppen.bin           Köppen-Klassen
-  data/world/gesteinsraeume.bin    Gesteinsräume (Becken, Eisschild)
-  data/world/gestein.bin           Gesteinsanteile (tools/gestein.py)
-  data/world/fluesse.bin           Hauptflüsse und Trockenflüsse (tools/fluesse.py)
-  data/world/fliessrichtung.bin    Fließrichtung, 10 = Wasser endet (Endsee, Endsenke; tools/fluesse.py)
-  data/world/gezeiten.bin          Tidenhub des Meeres (tools/gezeiten.py)
-  lore/Version 8 HM.png            Heightmap 8192 × 4096 (ebenen.HEIGHTMAP; Hangneigung, Senken)
+  data/world/rock_provinces.bin    Gesteinsräume (Becken, Eisschild)
+  data/world/volcanoes.yaml        Vulkane für near_volcanoes (tools/vulkane.py, T-124)
+  data/world/rocks.bin             Gesteinsanteile (tools/gestein.py)
+  data/world/rivers.bin            Hauptflüsse und Trockenflüsse (tools/fluesse.py)
+  data/world/flow_direction.bin    Fließrichtung, 10 = Wasser endet (Endsee, Endsenke; tools/fluesse.py)
+  data/world/tides.bin             Tidenhub des Meeres (tools/gezeiten.py)
+  lore/Version 11 HM.png           Heightmap 8192 × 4096 (ebenen.HEIGHTMAP; Hangneigung, Senken)
   lore/world/climate-data/soil_water_index, rainfall_annual   Bodenwasser und Regen (Lauf 2026-10-23)
   lore/world/all-layers/02-climate_zones-raw.png   Köppen-Klassen vor den Regeln (Angleich der Bodenfeuchte)
 Ergebnis:
-  data/world/bodenfeuchte.bin, lore/bodenfeuchte.png, lore/ebenen/bodenfeuchte/   (tools/bodenfeuchte.py)
-  data/world/boeden.bin            Ebenen-Datei: je Boden ein Anteil (Summe je Landzelle 255) und hauptboden (Position in
-                                   boeden.yaml ab 1, 0 = Wasser)
+  data/world/soil_moisture.bin, lore/bodenfeuchte.png, lore/ebenen/bodenfeuchte/  (tools/bodenfeuchte.py)
+  data/world/soils.bin             Ebenen-Datei: je Boden ein Anteil (Summe je Landzelle 255) und hauptboden (Position in
+                                   soils.yaml ab 1, 0 = Wasser)
   lore/hauptboden.png              vorherrschender Boden je Zelle
   lore/ebenen/boeden/<id>.png      ein Graustufenbild je Layer
 
@@ -40,27 +41,29 @@ import bodenfeuchte
 import ebenen
 import fluesse
 import klimazonen
+import seen
+import vulkane
 from gestein import read_names
 
 log = logging.getLogger("boeden")
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC_SOILS = ROOT / "data" / "nature" / "boeden.yaml"
-SRC_MATERIALS = ROOT / "data" / "nature" / "materialien.yaml"
+SRC_SOILS = ROOT / "data" / "nature" / "soils.yaml"
+SRC_MATERIALS = ROOT / "data" / "nature" / "materials.yaml"
 SRC_KOEPPEN_TABLE = ROOT / "data" / "world" / "koeppen.yaml"
-SRC_ROOM_TABLE = ROOT / "data" / "world" / "gesteinsraeume.yaml"
-OUT_NAME = "boeden.bin"
-OUT_MAGIC = b"TBBO"
+SRC_ROOM_TABLE = ROOT / "data" / "world" / "rock_provinces.yaml"
+OUT_NAME = "soils.bin"
+OUT_MAGIC = b"TBSL"
 OUT_MAIN_IMAGE = ROOT / "lore" / "hauptboden.png"
 OUT_MOISTURE_IMAGE = ROOT / "lore" / "bodenfeuchte.png"
 CATEGORY = "boeden"
-MAIN_LAYER = "hauptboden"
+MAIN_LAYER = "main_soil"
 
 # Annahmen (welt_konfiguration.md Abschnitt 11, O - Vorschlag, nach dem ersten Bild abgestimmt):
-CONDITION_SHARE = 0.25        # KALK bzw. SAND: Gesteinsanteil ab diesem Wert
-BASIN_MIN_DEPTH_M = 10.0      # SENKE: Zelle liegt so tief unter dem Überlauf ihrer Senke
+CONDITION_SHARE = 0.25        # CALCAREOUS bzw. SANDY: Gesteinsanteil ab diesem Wert
+BASIN_MIN_DEPTH_M = 10.0      # DEPRESSION: Zelle liegt so tief unter dem Überlauf ihrer Senke
 BASIN_SALT_SHARE = 0.5        # Salzboden in Senken der Trockenklimate
-# Flussauen je Flussklasse: (Anteil der Flusszelle, Breite des Streifens in km). Breiter als der UFER-Streifen der
+# Flussauen je Flussklasse: (Anteil der Flusszelle, Breite des Streifens in km). Breiter als der RIVERBANK-Streifen der
 # Pflanzen, damit die großen Flüsse fruchtbare Täler bekommen (O - Vorschlag).
 FLOODPLAIN_BANDS = {1: (0.40, 30.0), 2: (0.60, 60.0), 3: (0.80, 100.0)}
 DRY_RIVER_SAND_SHARE = 0.3    # Sandboden entlang von Trockenflüssen
@@ -78,11 +81,11 @@ HIGH_MOUNTAIN_ROCK_SHARE = 0.5
 DUNE_NOISE_SIGMA = 6.0
 DUNE_SHARE = 0.7
 NOTABLE_SHARE = 0.10          # Abdeckung eines Bodens = Fläche, auf der er mindestens so viel Anteil hat
-CONDITIONS = {"SENKE", "KALK", "SAND", "FEUCHT"}
+CONDITIONS = {"DEPRESSION", "CALCAREOUS", "SANDY", "MOIST"}
 
 
 def read_rule_data(koeppen_ids, rock_ids, room_ids):
-    """boeden.yaml lesen und alle Verweise prüfen; unbekannte IDs brechen ab."""
+    """soils.yaml lesen und alle Verweise prüfen; unbekannte IDs brechen ab."""
     if not SRC_SOILS.is_file():
         raise FileNotFoundError(f"Quelle fehlt: {SRC_SOILS}")
     data = yaml.safe_load(SRC_SOILS.read_text(encoding="utf-8")) or {}
@@ -133,6 +136,8 @@ def read_rule_data(koeppen_ids, rock_ids, room_ids):
         for key in (entry.get("rooms") or []) + (entry.get("exclude_rooms") or []):
             if key not in room_ids:
                 raise ValueError(f"{SRC_SOILS.name}: overrides.rock: unbekannter Gesteinsraum {key!r}")
+        if "near_volcanoes" in entry:
+            vulkane.check_near(entry["near_volcanoes"], f"{SRC_SOILS.name}: overrides.rock", sites=False)
     dunes = overrides["dunes"]
     soil(dunes["soil"], "overrides.dunes")
     codes(dunes["koeppen"], "overrides.dunes")
@@ -196,8 +201,8 @@ def log_rule(name, soil, weight, land, area):
 
 def zonal(shares, data, grids, moisture):
     main_share = data["zonal"]["main_share"] / 100.0
-    conditions = {"SENKE": grids.basin, "KALK": grids.limestone >= CONDITION_SHARE,
-                  "SAND": grids.sandstone >= CONDITION_SHARE, "FEUCHT": moisture["feucht"] >= 0.5}
+    conditions = {"DEPRESSION": grids.basin, "CALCAREOUS": grids.limestone >= CONDITION_SHARE,
+                  "SANDY": grids.sandstone >= CONDITION_SHARE, "MOIST": moisture["feucht"] >= 0.5}
     covered = np.zeros(grids.land.shape, bool)
     for entry in data["zonal"]["classes"]:
         mask = grids.land & np.isin(grids.koeppen_codes, entry["koeppen"])
@@ -242,11 +247,15 @@ def rock_overrides(shares, data, grids, moisture):
             mask &= np.isin(grids.room_keys, entry["rooms"])
         if entry.get("exclude_rooms"):
             mask &= ~np.isin(grids.room_keys, entry["exclude_rooms"])
-        if entry.get("moisture") == "FEUCHT":
+        if entry.get("moisture") == "MOIST":
             mask &= moisture["feucht"] >= 0.5
         elif entry.get("moisture"):
             raise ValueError(f"overrides.rock: Feuchte {entry['moisture']!r} wird von tools/boeden.py nicht ausgewertet")
         weight = sum(grids.rocks[r].astype(np.float64) / 255.0 for r in entry["rocks"]) * entry["strength"]
+        if "near_volcanoes" in entry:                      # Asche und junger Boden um die einzelnen Vulkane (T-124)
+            near = vulkane.near_factor(entry["near_volcanoes"], grids.land.shape)
+            mask &= near > 0
+            weight = weight * near
         log_rule("Gestein " + "+".join(entry["rocks"]), entry["soil"], set_share(shares, entry["soil"], weight, mask),
                  grids.land, grids.area)
 
@@ -329,7 +338,7 @@ def room_keys(rooms, room_ids):
 
 
 def load_grids():
-    zones = ebenen.read_raster("klimazonen.bin", b"TBKZ")
+    zones = ebenen.read_raster("climate_zones.bin", b"TBCZ")
     height, width = zones.shape
     ocean = np.isin(zones, list(ebenen.WATER_ZONES - {ebenen.INLAND_WATER_ZONE}))
     lake = zones == ebenen.INLAND_WATER_ZONE
@@ -341,12 +350,12 @@ def load_grids():
         codes[number] = code
     final_codes = codes[ebenen.read_raster("koeppen.bin", b"TBKP")]
     room_ids = read_names(SRC_ROOM_TABLE, "key")
-    rooms = ebenen.read_raster("gesteinsraeume.bin", b"TBGR")
+    rooms = ebenen.read_raster("rock_provinces.bin", b"TBRP")
     rock_ids = read_rock_share_ids()
-    rocks = ebenen.read_layer_file("gestein.bin", b"TBGS")
+    rocks = ebenen.read_layer_file("rocks.bin", b"TBRK")
     for rock in rock_ids:
         if rock not in rocks:
-            raise ValueError(f"gestein.bin: Layer {rock!r} fehlt (zuerst tools/gestein.py ausführen)")
+            raise ValueError(f"rocks.bin: Layer {rock!r} fehlt (zuerst tools/gestein.py ausführen)")
     elevation, slope = read_terrain(width, height)
     depth = ebenen.fill_depth(elevation, ocean)
     directions = ebenen.read_raster(fluesse.OUT_DIRECTION.name, fluesse.DIRECTION_MAGIC)
@@ -355,19 +364,22 @@ def load_grids():
         land=land, lake=lake, ocean=ocean, area=ebenen.cell_area_km2(height, width),
         cell_km=ebenen.KM_PER_DEG * 180.0 / height,
         koeppen_codes=final_codes, original_codes=original_codes(final_codes, codes),
-        rivers=ebenen.read_raster("fluesse.bin", b"TBFL"),
+        rivers=ebenen.read_raster("rivers.bin", b"TBRV"),
         slope=slope, basin=land & (depth >= BASIN_MIN_DEPTH_M),
         rock_ids=rock_ids, rocks=rocks,
-        limestone=(rocks["kalkstein"].astype(np.float64) + rocks["marmor"]) / 255.0,
-        sandstone=rocks["sandstein"].astype(np.float64) / 255.0,
-        basin_room=rooms == room_ids["BECKEN"], ice_room=rooms == room_ids["EISSCHILD"],
-        room_ids=room_ids, room_keys=room_keys(rooms, room_ids), high_mountains=zones == HIGH_MOUNTAIN_ZONE,
+        limestone=(rocks["limestone"].astype(np.float64) + rocks["marble"]) / 255.0,
+        sandstone=rocks["sandstone"].astype(np.float64) / 255.0,
+        basin_room=rooms == room_ids["BASIN"], ice_room=rooms == room_ids["ICE_SHEET"],
+        room_ids=room_ids, room_keys=room_keys(rooms, room_ids),
+        high_mountains=zones == HIGH_MOUNTAIN_ZONE,
         soil_water=fluesse.read_climate(fluesse.CLIMATE_DATA / "soil_water_index", width, height),
         rain=fluesse.read_climate(fluesse.CLIMATE_DATA / "rainfall_annual", width, height),
-        tides=ebenen.read_raster("gezeiten.bin", b"TBGZ"),
+        tides=ebenen.read_raster("tides.bin", b"TBTD"),
         water_ends=fluesse.drains_to_sink(directions),
         end_shore=land & ndimage.maximum_filter(end_lake, size=3, mode=("nearest", "wrap")),
+        lake_land=land & seen.read_water(width, height)[1],
     )
+    log.info("Inselzellen in Seen (T-122): %d", int(grids.lake_land.sum()))
     log.info("Senken ab %.0f m Tiefe: %.2f %% der Landfläche, davon %.2f %% mit Ende im Endsee oder in der Endsenke",
              BASIN_MIN_DEPTH_M, ebenen.coverage_percent(grids.basin, land, grids.area),
              ebenen.coverage_percent(grids.basin & grids.water_ends, land, grids.area))

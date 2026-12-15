@@ -14,11 +14,11 @@ namespace TiefBerg.Data.World;
 // Defekte Dateien werden geloggt und abgelehnt, es gibt keinen Ersatz.
 public sealed class LayerFileReader
 {
-    public const string RocksMagic = "TBGS";
-    public const string DepositsMagic = "TBLA";
-    public const string SoilsMagic = "TBBO";
-    public const string SoilMoistureMagic = "TBBF";
-    public const string PlantsMagic = "TBPF";
+    public const string RocksMagic = "TBRK";
+    public const string DepositsMagic = "TBDP";
+    public const string SoilsMagic = "TBSL";
+    public const string SoilMoistureMagic = "TBSM";
+    public const string PlantsMagic = "TBPL";
     public const string LandMaskMagic = "TBLM";
 
     private const int SupportedVersion = 1;

@@ -7,7 +7,7 @@ using YamlDotNet.Serialization.NamingConventions;
 
 namespace TiefBerg.Data.World;
 
-// Liest die Tabellen zu den Weltrastern (data/world/klimazonen.yaml, fluesse.yaml). Beide werden von den Werkzeugen
+// Liest die Tabellen zu den Weltrastern (data/world/climate_zones.yaml, rivers.yaml). Beide werden von den Werkzeugen
 // unter tools/ erzeugt; ein Fehler darin macht die Welt unbrauchbar, deshalb wird die ganze Tabelle abgelehnt.
 public sealed class WorldTableLoader
 {

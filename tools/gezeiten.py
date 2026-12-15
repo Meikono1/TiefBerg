@@ -1,14 +1,14 @@
-"""Tidenhub des Meeres als Raster (T-085); Grundlage der Wasserkategorie GEZEITEN in tools/bodenfeuchte.py.
+"""Tidenhub des Meeres als Raster (T-085); Grundlage der Wasserkategorie TIDAL in tools/bodenfeuchte.py.
 
 Regeln: lore/welt_konfiguration.md Abschnitt 11 (Gezeiten).
 Quellen:
-  data/world/klimazonen.bin            Land, Meer, Binnengewässer
+  data/world/climate_zones.bin         Land, Meer, Binnengewässer
   lore/world/tides/tides-raw.png       Gezeitenbild der Klimasimulation, Lauf 2026-10-23, 8192 × 4096
                                        (Legende in tides-framed.png: 0 m … 46 cm … 1,7 m+, Linien alle 5 cm)
 Die Klimasimulation gibt die Gezeiten nur als Bild aus. Der Tidenhub wird über die Farbskala der Legende zurückgerechnet,
 die weißen Höhenlinien werden aus den Nachbarpixeln aufgefüllt.
 Ergebnis:
-  data/world/gezeiten.bin              Einzelraster: Tidenhub in cm je Meereszelle (0–170, 170 = 1,7 m und mehr),
+  data/world/tides.bin                 Einzelraster: Tidenhub in cm je Meereszelle (0–170, 170 = 1,7 m und mehr),
                                        Land und Binnengewässer 0
   lore/gezeiten.png                    Tidenhub über dem Meer, Land grau
 
@@ -29,8 +29,8 @@ import ebenen
 log = logging.getLogger("gezeiten")
 
 SRC_TIDES = ebenen.ROOT / "lore" / "world" / "tides" / "tides-raw.png"
-OUT_NAME = "gezeiten.bin"
-OUT_MAGIC = b"TBGZ"
+OUT_NAME = "tides.bin"
+OUT_MAGIC = b"TBTD"
 OUT_IMAGE = ebenen.ROOT / "lore" / "gezeiten.png"
 
 # Farbstufen der Legende (aus tides-framed.png abgelesen) und ihr Tidenhub in cm. Die Legende beschriftet nur 0, 46 cm
@@ -84,7 +84,7 @@ def read_tides(width, height):
 
 
 def build():
-    zones = ebenen.read_raster("klimazonen.bin", b"TBKZ")
+    zones = ebenen.read_raster("climate_zones.bin", b"TBCZ")
     height, width = zones.shape
     ocean = np.isin(zones, list(ebenen.WATER_ZONES - {ebenen.INLAND_WATER_ZONE}))
     tides = np.where(ocean, np.clip(np.rint(read_tides(width, height)), 0, MAX_CM), 0).astype(np.uint8)

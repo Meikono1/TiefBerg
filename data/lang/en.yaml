@@ -27,7 +27,7 @@ TAG_REGION_EAST: "Eastern Lands"
 TAG_DIFFICULTY_NORMAL: "Normal"
 TAG_DIFFICULTY_HARD: "Hard"
 
-# Klimazonen (data/world/klimazonen.yaml)
+# Klimazonen (data/world/climate_zones.yaml)
 ZONE_TROPICAL_RAINFOREST: "Tropical rainforest"
 ZONE_SAVANNA: "Savanna"
 ZONE_HOT_DESERT: "Hot desert"
@@ -48,13 +48,13 @@ ZONE_COLD_SEA: "Cold sea"
 ZONE_PACK_ICE: "Pack ice"
 ZONE_INLAND_WATER: "Inland water"
 
-# Flüsse (data/world/fluesse.yaml)
+# Flüsse (data/world/rivers.yaml)
 RIVER: "River"
 RIVER_LARGE: "Large river"
 RIVER_GREAT: "Great river"
 RIVER_DRY: "Dry river"
 
-# Materialien (data/nature/materialien.yaml)
+# Materialien (data/nature/materials.yaml)
 MATERIAL_GRANITE: "Granite"
 MATERIAL_GNEISS: "Gneiss"
 MATERIAL_QUARTZITE: "Quartzite"
@@ -125,6 +125,7 @@ MATERIAL_CHERT: "Chert"
 MATERIAL_GRAPHITE: "Graphite"
 MATERIAL_MICA: "Mica"
 MATERIAL_SULFUR: "Sulfur"
+MATERIAL_SEDIMENTARY_SULFUR: "Sedimentary sulfur"
 MATERIAL_OCHRE: "Ochre"
 MATERIAL_EMERY: "Emery"
 MATERIAL_WHETSTONE: "Whetstone"
@@ -145,7 +146,7 @@ MATERIAL_LAPIS_LAZULI: "Lapis lazuli"
 MATERIAL_DIAMOND: "Diamond"
 MATERIAL_AMBER: "Amber"
 
-# Böden (data/nature/boeden.yaml)
+# Böden (data/nature/soils.yaml)
 SOIL_LATERITE: "Laterite"
 SOIL_TROPICAL_RED_EARTH: "Tropical red earth"
 SOIL_VERTISOL: "Vertisol"
@@ -169,7 +170,7 @@ SOIL_LOESS: "Loess soil"
 SOIL_BARE_ROCK: "Bare rock"
 SOIL_ICE: "Ice"
 
-# Pflanzen (data/nature/pflanzen.yaml)
+# Pflanzen (data/nature/plants.yaml)
 PLANT_BANANA: "Banana"
 PLANT_TARO: "Taro"
 PLANT_YAM: "Yam"
@@ -411,7 +412,7 @@ REGION_EAST_CENTER: "Heart of the Eastern Continent"
 REGION_EAST_SOUTH: "Southern Eastern Continent"
 REGION_SOUTHEAST: "Southland and Eastern Isles"
 
-# Kulturgruppen und Völker (data/peoples/kulturen.yaml)
+# Kulturgruppen und Völker (data/peoples/cultures.yaml)
 CULTURE_HUMANIC: "Humanic"
 CULTURE_FEYLIN: "Feylin"
 CULTURE_FENNARI: "Fennari"

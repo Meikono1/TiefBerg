@@ -13,7 +13,7 @@ public enum FieldValueKind
 // Einzelraster als Quelle der Feldwerte (z. B. Köppen-Klassen, Flüsse, Tidenhub); Id ist zugleich der Schlüssel
 public sealed record FieldRasterSource(string Id, GridRaster Raster, FieldValueKind Kind);
 
-// Ebenen-Datei als Quelle; alle Layer sind Mengen außer CategoryLayers (z. B. hauptboden).
+// Ebenen-Datei als Quelle; alle Layer sind Mengen außer CategoryLayers (z. B. main_soil).
 // Schlüssel der Werte: FieldValues.Key(Id, Layer).
 public sealed record FieldLayerSource(string Id, LayerFile File, IReadOnlySet<string> CategoryLayers);
 

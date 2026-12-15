@@ -1,5 +1,5 @@
 # Köppen-Klassen und Meeresklassen (lore/welt_konfiguration.md Abschnitt 8), Nummern wie in climate_classes.json.
-# Erzeugt von tools/klimazonen.py, nicht von Hand ändern. zone: Zone aus klimazonen.yaml.
+# Erzeugt von tools/klimazonen.py, nicht von Hand ändern. zone: Zone aus climate_zones.yaml.
 raster: koeppen.bin
 classes:
   - { id: 1, code: Af, zone: 1, color: [0, 0, 255] }

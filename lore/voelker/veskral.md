@@ -128,5 +128,5 @@ Die Veskral stehen im Konflikt mit den HUMANIC, den RUMINAN und den TARPAN. An d
 
 ## Offen
 
-- O - Mittelpunkt der Girtablilu liegt im Meer (T-071): neuer Mittelpunkt in der Wüste nahe einem Waldrand, mit Fluss oder See für die Odonata-Larven in der Nähe.
+- E - Mittelpunkt der Girtablilu seit 2026-12-07 (T-071) bei −117,4 / 27,6: Wüste am großen Fluss, nahe Waldrand und See, rund 800 km nordwestlich der Mantodea.
 - E - Wer mit wem Nachkommen haben kann, steht in der Reproduktionstabelle (Abschnitt 5, T-063).

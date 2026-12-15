@@ -1,0 +1,16 @@
+# Vorgaben für tools/vulkane.py (lore/welt_konfiguration.md Abschnitt 4, Vulkane; T-125).
+# Die Regeln setzen die Vulkane; hier lassen sie sich ergänzen, ändern, verschieben, streichen und benennen.
+# Punkte als [Länge, Breite] in Grad (Länge −180 bis 180, Ost positiv).
+#
+# add:     neuer Vulkan, { id, point, origin, state, kind, name_key und sites (optional) }
+# change:  { at, … } trifft den berechneten Vulkan, der höchstens 100 km von at liegt (sonst Abbruch);
+#          dann move_to (neuer Punkt, Gipfel im Umkreis einer Zelle), state, kind, name_key, sites, jeweils optional
+# remove:  { at } streicht den berechneten Vulkan wie bei change
+# Werte: origin CONTINENTAL_ARC, HOTSPOT, CONTINENTAL_HOTSPOT, RIFT, EXTINCT_ARC; state ACTIVE, DORMANT, EXTINCT;
+#        kind STRATOVOLCANO, SHIELD_VOLCANO, CALDERA. name_key ist ein Übersetzungsschlüssel (data/lang/).
+# sites:   Materialien aus data/nature/materials.yaml, deren Fundort (near_volcanoes) dieser Vulkan sicher trägt,
+#          unabhängig vom Anteil share; der Vulkan muss zu Zustand und Herkunft der Regel passen (T-124).
+#          Nur nach Fertigstellung der Welt und sparsam: Die Welt geht vor (Design-Referenz Abschnitt 4).
+add: []
+change: []
+remove: []

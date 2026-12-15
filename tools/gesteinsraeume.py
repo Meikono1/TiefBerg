@@ -2,12 +2,13 @@
 
 Regeln: lore/welt_konfiguration.md Abschnitt 9, Zuordnung der Ketten und Inseln: lore/materialien_und_boeden.md Abschnitt 2.1.
 Quellen:
-  data/world/klimazonen.bin      Land, Meer und Binnengewässer (tools/klimazonen.py)
-  lore/Version 8 HM.png          Heightmap (ebenen.HEIGHTMAP), Oberfläche in m (Wasser = 0 m)
+  data/world/climate_zones.bin      Land, Meer und Binnengewässer (tools/klimazonen.py)
+  lore/Version 11 HM.png         Heightmap (ebenen.HEIGHTMAP), Oberfläche in m (Wasser = 0 m)
   lore/gesteinsraeume.yaml       Ketten und Inselgruppen mit ihrem Typ
+  lore/platten.yaml              Platten (tools/platten.py): erloschene Vulkanbögen zählen nicht als aktive Kette (T-123)
 Ergebnis:
-  data/world/gesteinsraeume.bin  Kopf + ein Byte Typ je Zelle (0 = Meer oder Binnengewässer), Raster der Klimazonen
-  data/world/gesteinsraeume.yaml Typentabelle (ID, Schlüssel, Farbe)
+  data/world/rock_provinces.bin  Kopf + ein Byte Typ je Zelle (0 = Meer oder Binnengewässer), Raster der Klimazonen
+  data/world/rock_provinces.yaml Typentabelle (ID, Schlüssel, Farbe)
   lore/gesteinsraeume.png        Bild des Ergebnisses
 
 Aufruf aus dem Projektordner:  python tools/gesteinsraeume.py
@@ -29,32 +30,33 @@ import ebenen
 from ebenen import KM_PER_DEG, PLANET_RADIUS_KM, cell_area_km2, seeded_rng
 from ebenen import label_wrapped, lat_of_rows, lon_of_cols
 from klimazonen import ice_sheet_mask
+import platten
 
 log = logging.getLogger("gesteinsraeume")
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_RULES = ROOT / "lore" / "gesteinsraeume.yaml"
 OUT_DIR = ROOT / "data" / "world"
-OUT_RASTER = OUT_DIR / "gesteinsraeume.bin"
-OUT_TABLE = OUT_DIR / "gesteinsraeume.yaml"
+OUT_RASTER = OUT_DIR / "rock_provinces.bin"
+OUT_TABLE = OUT_DIR / "rock_provinces.yaml"
 OUT_IMAGE = ROOT / "lore" / "gesteinsraeume.png"
 
-MAGIC = b"TBGR"
+MAGIC = b"TBRP"
 FORMAT_VERSION = 1
 
 
 # Typen: ID, Schlüssel, Farbe (materialien_und_boeden.md Abschnitt 2)
 TYPES = [
-    (1, "KRATON", (205, 190, 150)),
-    (2, "BECKEN", (240, 225, 120)),
-    (3, "ALTGEBIRGE", (60, 150, 75)),
-    (4, "KOLLISION", (150, 60, 190)),
-    (5, "OPHIOLITH", (20, 90, 70)),
-    (6, "KUESTENBOGEN", (220, 50, 45)),
-    (7, "INSELBOGEN", (240, 140, 30)),
-    (8, "GRABEN", (0, 180, 185)),
+    (1, "CRATON", (205, 190, 150)),
+    (2, "BASIN", (240, 225, 120)),
+    (3, "OLD_OROGEN", (60, 150, 75)),
+    (4, "COLLISION", (150, 60, 190)),
+    (5, "OPHIOLITE", (20, 90, 70)),
+    (6, "CONTINENTAL_ARC", (220, 50, 45)),
+    (7, "ISLAND_ARC", (240, 140, 30)),
+    (8, "RIFT", (0, 180, 185)),
     (9, "HOTSPOT", (35, 80, 220)),
-    (10, "EISSCHILD", (245, 248, 252)),
+    (10, "ICE_SHEET", (245, 248, 252)),
 ]
 TYPE_ID = {key: type_id for type_id, key, _ in TYPES}
 
@@ -63,24 +65,24 @@ CHAIN_REACH_FACTOR = 2.0       # Kettenzellen bis k · Breite von der Polylinie
 RELIEF_SIGMA_DEG = 3.0         # Umland = geglättete Höhe in diesem Umkreis
 RELIEF_MIN_M = 200.0           # erhöht = so viel über dem Umland ...
 MOUNTAIN_MIN_M = 1500.0        # ... oder absolut so hoch
-HIGHLAND_MIN_M = 1000.0        # Erhebungen ohne Kette ab dieser Höhe → ALTGEBIRGE
+HIGHLAND_MIN_M = 1000.0        # Erhebungen ohne Kette ab dieser Höhe → OLD_OROGEN
 HIGHLAND_MIN_CELLS = 30        # kleinere Flecken bleiben, wie sie sind
 MAINLAND_MIN_KM2 = 2.5e6       # Festland: Westkontinent, Ostkontinent, Nordwestland, Südland
 REMOTE_ISLAND_KM = 500.0       # Insel ohne Gruppe weiter vom Festland → HOTSPOT ...
 HOTSPOT_ISLAND_MAX_KM2 = 1e5   # ... sofern nicht größer (größere sind abgetrennte Kontinentstücke)
 GROUP_SNAP_DEG = 2.0           # Inseln einer Gruppe: Land in diesem Umkreis um einen Blob-Mittelpunkt
-OPHIOLITE_BAND_CELLS = 2       # Flanke von KOLLISION
+OPHIOLITE_BAND_CELLS = 2       # Flanke von COLLISION
 OPHIOLITE_NOISE_SIGMA = 2.0
-OPHIOLITE_SHARE = 0.35         # Anteil der Flanke, der OPHIOLITH wird
+OPHIOLITE_SHARE = 0.35         # Anteil der Flanke, der OPHIOLITE wird
 BASIN_LOWLAND_M = 400.0        # Tiefland
-BASIN_FORELAND_KM = 400.0      # Streifen auf der Landseite von KOLLISION und KUESTENBOGEN
+BASIN_FORELAND_KM = 400.0      # Streifen auf der Landseite von COLLISION und CONTINENTAL_ARC
 BASIN_LAKE_KM = 150.0          # Tiefland um Binnengewässer
 BASIN_SINK_DEPTH_M = 50.0      # Senke: so tief unter ihrem Überlauf
 # Küstenebenen an ruhigen Küsten: junge Ablagerungen statt Kraton (materialien_und_boeden.md Abschnitt 2, 2026-10-24).
 # Die Breite schwankt großräumig zwischen 0 und dem Doppelten, damit kein gleichmäßiger Ring um die Küsten entsteht.
 COASTAL_PLAIN_M = 150.0        # unter dieser Höhe ...
 COASTAL_PLAIN_KM = 150.0       # ... bis im Mittel so weit von der Küste ...
-QUIET_COAST_KM = 500.0         # ... und so weit von aktiven Ketten (KOLLISION, KUESTENBOGEN, INSELBOGEN, OPHIOLITH)
+QUIET_COAST_KM = 500.0         # ... und so weit von aktiven Ketten (COLLISION, OPHIOLITE, aktive Bögen)
 COASTAL_PLAIN_NOISE_SIGMA = 15.0  # Strukturgröße der Breitenschwankung, in Zellen
 
 
@@ -181,10 +183,10 @@ def islands_near(labels, mainland, point):
 
 
 def assign_islands(result, chains, groups, labels, mainland):
-    """Regel 2: Inseln einer Gruppe bekommen deren Typ. Inseln mit einer Kette vom Typ INSELBOGEN oder HOTSPOT werden
+    """Regel 2: Inseln einer Gruppe bekommen deren Typ. Inseln mit einer Kette vom Typ ISLAND_ARC oder HOTSPOT werden
     ganz zu diesem Typ; Kettenzellen behalten ihren Typ."""
     assigned = np.zeros(mainland.shape, bool)
-    whole_island_types = {"INSELBOGEN", "HOTSPOT"}
+    whole_island_types = {"ISLAND_ARC", "HOTSPOT"}
     group_ids = {group["id"] for group in groups}
     sources = [(group["id"], group["type"], group["points"]) for group in groups]
     sources += [(chain["id"], chain["type"], chain["points"]) for chain in chains if chain["type"] in whole_island_types]
@@ -206,7 +208,7 @@ def assign_islands(result, chains, groups, labels, mainland):
 
 
 def assign_highlands(result, land, elevation):
-    """Regel 3: Erhebungen ohne Kette ab HIGHLAND_MIN_M → ALTGEBIRGE (nur zusammenhängende Flächen ab HIGHLAND_MIN_CELLS).
+    """Regel 3: Erhebungen ohne Kette ab HIGHLAND_MIN_M → OLD_OROGEN (nur zusammenhängende Flächen ab HIGHLAND_MIN_CELLS).
     Flächen, die an eine Kette grenzen, sind deren Flanke und bekommen den Typ der nächsten Kettenzelle."""
     candidates = land & (result == 0) & (elevation >= HIGHLAND_MIN_M)
     labels, count = label_wrapped(candidates)
@@ -223,8 +225,8 @@ def assign_highlands(result, land, elevation):
         _, (iy, ix) = ndimage.distance_transform_edt(~chain, return_indices=True)
         result[flank] = result[iy, ix][flank]
     old = keep[labels] & ~touching[labels]
-    result[old] = TYPE_ID["ALTGEBIRGE"]
-    log.info("Regel 3 (Erhebungen ohne Kette): %d Flächen, %d Zellen ALTGEBIRGE, %d Zellen als Flanke einer Kette",
+    result[old] = TYPE_ID["OLD_OROGEN"]
+    log.info("Regel 3 (Erhebungen ohne Kette): %d Flächen, %d Zellen OLD_OROGEN, %d Zellen als Flanke einer Kette",
              int((keep & ~touching).sum()), int(old.sum()), int(flank.sum()))
 
 
@@ -244,15 +246,15 @@ def assign_remote_islands(result, labels, count, mainland, assigned, has_chain, 
 
 
 def assign_ophiolite(result):
-    """Regel 5: schmale, rauschgestörte Streifen an den Flanken von KOLLISION."""
-    collision = result == TYPE_ID["KOLLISION"]
+    """Regel 5: schmale, rauschgestörte Streifen an den Flanken von COLLISION."""
+    collision = result == TYPE_ID["COLLISION"]
     inner = ndimage.binary_erosion(collision, np.ones((3, 3), bool), iterations=OPHIOLITE_BAND_CELLS)
     band = collision & ~inner
     rng = seeded_rng("ophiolith")
     noise = ndimage.gaussian_filter(rng.standard_normal(result.shape), OPHIOLITE_NOISE_SIGMA, mode=("nearest", "wrap"))
     threshold = np.quantile(noise[band], 1.0 - OPHIOLITE_SHARE) if band.any() else np.inf
     cells = band & (noise >= threshold)
-    result[cells] = TYPE_ID["OPHIOLITH"]
+    result[cells] = TYPE_ID["OPHIOLITE"]
     log.info("Regel 5 (Ophiolith): %d Zellen", int(cells.sum()))
 
 
@@ -284,28 +286,29 @@ def filled_depth(elevation, sea):
 
 
 def assign_basins(result, land, elevation, lakes, ocean):
-    """Regel 6: Tiefland vor KOLLISION und KUESTENBOGEN, um Binnengewässer, in Senken und Küstenebenen an ruhigen
-    Küsten → BECKEN. Vorland liegt auf der Landseite: näher am Gebirge als am Meer."""
+    """Regel 6: Tiefland vor COLLISION und CONTINENTAL_ARC, um Binnengewässer, in Senken und Küstenebenen an ruhigen
+    Küsten → BASIN. Vorland liegt auf der Landseite: näher am Gebirge als am Meer."""
     lowland = land & (result == 0) & (elevation < BASIN_LOWLAND_M)
-    mountains = np.isin(result, [TYPE_ID["KOLLISION"], TYPE_ID["KUESTENBOGEN"], TYPE_ID["OPHIOLITH"]])
+    mountains = np.isin(result, [TYPE_ID["COLLISION"], TYPE_ID["CONTINENTAL_ARC"], TYPE_ID["OPHIOLITE"]])
     to_mountains = wrapped_distance_km(mountains)
     to_ocean = wrapped_distance_km(ocean)
     foreland = lowland & (to_mountains <= BASIN_FORELAND_KM) & (to_mountains < to_ocean)
     lakeside = lowland & (wrapped_distance_km(lakes) <= BASIN_LAKE_KM) if lakes.any() else np.zeros_like(lowland)
     sinks = land & (result == 0) & (filled_depth(elevation, ocean) >= BASIN_SINK_DEPTH_M)
-    active = np.isin(result, [TYPE_ID["KOLLISION"], TYPE_ID["KUESTENBOGEN"], TYPE_ID["INSELBOGEN"], TYPE_ID["OPHIOLITH"]])
+    arcs = np.isin(result, [TYPE_ID["CONTINENTAL_ARC"], TYPE_ID["ISLAND_ARC"]])
+    active = np.isin(result, [TYPE_ID["COLLISION"], TYPE_ID["OPHIOLITE"]]) | platten.active_arcs(arcs)
     noise = ebenen.smooth_noise(land.shape, COASTAL_PLAIN_NOISE_SIGMA, seeded_rng("kuestenebene"))
     width_km = COASTAL_PLAIN_KM * np.clip(1.0 + noise, 0.0, 2.0)
     coastal = land & (result == 0) & (elevation < COASTAL_PLAIN_M) & (to_ocean <= width_km) \
         & (wrapped_distance_km(active) > QUIET_COAST_KM)
     cells = foreland | lakeside | sinks | coastal
-    result[cells] = TYPE_ID["BECKEN"]
+    result[cells] = TYPE_ID["BASIN"]
     log.info("Regel 6 (Becken): %d Zellen (Vorland %d, Binnengewässer %d, Senken %d, Küstenebenen %d)", int(cells.sum()),
              int(foreland.sum()), int(lakeside.sum()), int(sinks.sum()), int(coastal.sum()))
 
 
 def build():
-    zones = ebenen.read_raster("klimazonen.bin", b"TBKZ")
+    zones = ebenen.read_raster("climate_zones.bin", b"TBCZ")
     height, width = zones.shape
     land = ~np.isin(zones, list(ebenen.WATER_ZONES))
     lakes = zones == ebenen.INLAND_WATER_ZONE
@@ -333,16 +336,16 @@ def build():
     assign_ophiolite(result)
     assign_basins(result, land, elevation, lakes, ocean)
     ice = ice_sheet_mask() & land
-    result[ice] = TYPE_ID["EISSCHILD"]
+    result[ice] = TYPE_ID["ICE_SHEET"]
     log.info("Regel 7 (Eisschild): %d Zellen", int(ice.sum()))
     rest = land & (result == 0)
-    result[rest] = TYPE_ID["KRATON"]
+    result[rest] = TYPE_ID["CRATON"]
     log.info("Regel 8 (Kraton): %d Zellen", int(rest.sum()))
     return result, land
 
 
 def write_raster(values):
-    """Format: 4 Byte Kennung „TBGR“, dann uint32 Version, Breite, Höhe (Little Endian),
+    """Format: 4 Byte Kennung „TBRP“, dann uint32 Version, Breite, Höhe (Little Endian),
     danach Breite × Höhe Bytes Typ (0 = Meer oder Binnengewässer), zeilenweise von Norden nach Süden, Spalten ab 180° W."""
     height, width = values.shape
     OUT_DIR.mkdir(parents=True, exist_ok=True)

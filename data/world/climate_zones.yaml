@@ -1,6 +1,6 @@
 # Vereinfachte Klimazonen (lore/welt_konfiguration.md Abschnitt 5).
 # Erzeugt von tools/klimazonen.py, nicht von Hand ändern. kind: land, sea oder inland_water.
-raster: klimazonen.bin
+raster: climate_zones.bin
 zones:
   - { id: 1, name_key: ZONE_TROPICAL_RAINFOREST, kind: land, color: [15, 100, 35] }
   - { id: 2, name_key: ZONE_SAVANNA, kind: land, color: [160, 195, 60] }

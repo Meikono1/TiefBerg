@@ -11,7 +11,7 @@ public enum ZoneKind
 
 public sealed record ZoneDefinition(byte Id, string NameKey, ZoneKind Kind);
 
-// Zonentabelle aus data/world/klimazonen.yaml; die Bedeutung einer Zonen-ID steht nur hier, nie im Code
+// Zonentabelle aus data/world/climate_zones.yaml; die Bedeutung einer Zonen-ID steht nur hier, nie im Code
 public sealed class ZoneTable
 {
     private readonly ZoneDefinition?[] _byId = new ZoneDefinition?[256];
@@ -37,7 +37,7 @@ public sealed class ZoneTable
 // Seasonal = Trockenfluss: führt nur in der Regenzeit Wasser (lore/welt_konfiguration.md Abschnitt 7)
 public sealed record RiverClass(byte Id, string NameKey, bool Seasonal, double MinDischargeM3S);
 
-// Flussklassen aus data/world/fluesse.yaml; 0 im Raster = kein Fluss
+// Flussklassen aus data/world/rivers.yaml; 0 im Raster = kein Fluss
 public sealed class RiverTable
 {
     private readonly RiverClass?[] _byId = new RiverClass?[256];
