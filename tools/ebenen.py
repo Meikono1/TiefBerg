@@ -316,8 +316,5 @@ def with_legend(image, title, entries):
 
 
 def ensure_layer_image_dir():
-    """lore/ebenen/ mit .gdignore, damit Godot die vielen Einzelbilder nicht importiert."""
+    """lore/ebenen/ anlegen. Godot importiert nichts daraus, weil lore/ ein .gdignore hat (T-161)."""
     LAYER_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-    marker = LAYER_IMAGE_DIR / ".gdignore"
-    if not marker.exists():
-        marker.write_text("", encoding="utf-8")

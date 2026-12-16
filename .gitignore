@@ -9,3 +9,9 @@
 # Build-Ausgaben der Testprojekte
 /tests/**/bin/
 /tests/**/obj/
+
+# Python-Cache der Werkzeuge in tools/
+__pycache__/
+
+# Testergebnisse von dotnet test
+/TestResults/

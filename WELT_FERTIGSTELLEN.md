@@ -27,7 +27,8 @@ Alles Weitere baut auf Höhe, Küste und Klima auf. Schönheitsarbeit an der Kar
 - [x] **T-157** Südkamm als Hochgebirge 2026-12-16: Version 12, Weltkette gelaufen, Riesen an die Flanke des mittleren Massivs (72 / −46, −12,4 °C).
 - [x] **T-140** Weltkette 2026-12-16: `tools/welt.py` erzeugt alle Ebenen in einem Lauf (rund 10 min), Kreislauf am Meeresboden über den Landstand aufgelöst.
 - [x] **T-159** Eisschild 2026-12-16: Die Eisinsel ist in den Klimazonen jetzt Eis wie in Gestein und Boden (vorher Taiga und Tundra aus dem alten Zonenbild).
-- [ ] **T-161** Projekt aufräumen nach dem ersten vollen Lauf: alte Stände von Heightmap, Bildern und Daten entfernen.
+- [x] **T-161** Aufräumen 2026-12-16: alte Heightmaps und Karten gelöscht, Godot importiert nur noch `resources/`, `scenes/`, `scripts/`, `data/`. Namen der Zwischenstände → T-163.
+- [ ] **T-163** Namen der Zwischenstände der Heightmap festlegen (heute überschreibt jeder Lauf Version 8, 9 und 12).
 - [x] **T-071** Mittelpunkte 2026-12-16: die vier Völker in Seen ans Ufer, Serval ins Feuchtgrasland; alle 52 Völker haben ein Heimatgebiet. Gebirgsvölker → T-162.
 
 ### 2. Ressourcen vollständig

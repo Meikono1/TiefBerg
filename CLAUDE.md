@@ -27,6 +27,8 @@ Tiefberg: 2D-Zivilisationssimulator mit RPG-Elementen (Textadventure mit GUI), S
 
 **Schreibstil in Lore-Texten:** Lore-Dateien (`lore/`, besonders `lore/voelker/`) sollen sich gern lesen lassen. Fließtext statt heruntergeratterter Fakten: zusammenhängende Absätze, die zeigen, wie etwas zusammenhängt und warum es so ist. Erzählt wird von außen, als blicke man von oben auf eine Siedlung und beschreibe, was dort geschieht. Stichpunkte und Listen sind erlaubt, wo sie helfen (Steckbriefe, Maße, Werte), aber der Text erklärt Ursachen, nicht nur Ergebnisse. Lore beschreibt, wie ein Volk funktioniert, nicht welche Zahlen am Ende herauskommen sollen: „Fliegen hängt von der Stufe ab“ gehört hinein, „etwa 1 % können fliegen“ nicht. Solche Zielwerte sind Wunschergebnisse der Simulation und keine Eigenschaft der Rasse; sie stehen in der Design-Referenz als Unterpunkt **Zielwerte** im jeweiligen Abschnitt, als `O - Vorschlag` (grobe Richtung), solange der Entwickler sie nicht ausdrücklich festlegt. Offene Punkte (`O -`) werden am Ende eines Abschnitts gesammelt, statt den Text zu zerhacken.
 
+**Was Godot importiert:** Nur, was mit dem Spiel ausgeliefert wird: `resources/` (Schriften, Karten-Icons, Karten, UI), `scenes/`, `scripts/` (ohne den Kern), `data/`. Arbeitsordner haben ein `.gdignore`: `lore/`, `defines/`, `tools/`, `tests/`, `TestResults/`, `scripts/simulation/` (T-161). Neue Arbeitsordner bekommen ebenfalls eins; Bilder, die ins Spiel sollen, gehören nach `resources/`.
+
 Detaillierte Regeln liegen in `.claude/rules/` (C#-Stil, Architektur, Godot) und werden je nach bearbeiteter Datei automatisch geladen.
 
 ## Befehle
