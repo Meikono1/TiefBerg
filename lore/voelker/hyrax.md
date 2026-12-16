@@ -127,6 +127,6 @@ Die Hyrax stehen im Konflikt mit den KATARU.
 ## Offen
 
 - E - Die Tradition der Hyrax bleibt Göttlich (`lore/Magiesystem.md`); Knochensinn und Energienutzung sind daneben Körpermagie.
-- O - Mittelpunkt der Jackale liegt im Wasser (T-071): neuer Mittelpunkt nah am Wasser, an einem Fluss oder See.
+- E - Mittelpunkt der Jackale (43 / −18) liegt seit T-111 wieder an Land, in der Steppe (Prüfung 2026-12-16, T-071).
 - O - Naga-Szenario (Gefangen bei den Hyrax, Abschnitt 11) wird ausgebaut, sobald die Nagaji stehen (T-065). Idee aus der Durchsicht: Der Spieler ist ein Baupfand der Naga in einem Hyrax-Brutkern; Freikämpfen verletzt das Pfand, Freihandeln braucht eine Matriarchin.
 - E - Wer mit wem Nachkommen haben kann, steht in der Reproduktionstabelle (Abschnitt 5, T-063).

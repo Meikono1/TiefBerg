@@ -78,13 +78,21 @@ def smoothstep(x):
 # ---------------------------------------------------------------- Abfluss und Erosion (numba)
 
 @numba.njit(cache=True)
+def _before(keys, values, a, b):
+    """Heap-Ordnung: zuerst nach Höhe, bei gleicher Höhe nach Zellnummer. Ohne die feste Auflösung hinge die Reihenfolge
+    gleich hoher Zellen (Ebenen, gefüllte Senken) vom ganzen Heap ab, und eine Reliefänderung an einer Stelle verschöbe
+    Abfluss und Erosion in Ebenen auf der ganzen Welt (T-157)."""
+    return keys[a] < keys[b] or (keys[a] == keys[b] and values[a] < values[b])
+
+
+@numba.njit(cache=True)
 def _heap_push(keys, values, size, key, value):
     i = size
     keys[i] = key
     values[i] = value
     while i > 0:
         parent = (i - 1) // 2
-        if keys[parent] <= keys[i]:
+        if not _before(keys, values, i, parent):
             break
         keys[parent], keys[i] = keys[i], keys[parent]
         values[parent], values[i] = values[i], values[parent]
@@ -100,9 +108,9 @@ def _heap_pop(keys, values, size):
     i = 0
     while True:
         left, right, smallest = 2 * i + 1, 2 * i + 2, i
-        if left < size and keys[left] < keys[smallest]:
+        if left < size and _before(keys, values, left, smallest):
             smallest = left
-        if right < size and keys[right] < keys[smallest]:
+        if right < size and _before(keys, values, right, smallest):
             smallest = right
         if smallest == i:
             break

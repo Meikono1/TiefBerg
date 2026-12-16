@@ -21,7 +21,7 @@ Gerechnet wird beim Weltstart (`HomelandCalculator` im Simulationskern) auf eine
 - Alles darunter ist Wildnis.
 - **Heimatgebiet eines Volks:** Kerngebiet seiner Kultur, in dem sein eigener Einfluss über 0,22 liegt (Annahme). Benachbarte Völker einer Kultur überlappen dort.
 
-Ergebnis (2026-10-23, ohne CORALOR, Saola bei −98 / 13), Anteil am Land: Kern 32,2 %, Einfluss 18,1 %, Misch 1,6 %, Wildnis 48,1 %.
+Ergebnis (2026-12-16, Version 12 der Heightmap, ohne CORALOR), Anteil am Land: Kern 31,1 %, Einfluss 18,9 %, Misch 1,0 %, Wildnis 48,9 %. Alle 52 Völker haben ein Heimatgebiet.
 
 ## Meeresvölker
 
@@ -34,6 +34,8 @@ Sie haben noch kein berechnetes Gebiet und stehen nicht in den Daten, nur als Be
 ## Offen
 
 - O - Meeresvölker: wie sie zu einem Gebiet kommen.
-- O - Mittelpunkte in Seen (T-071, nach dem Klimalauf T-110): Saola (−98, 13), Axolotl (−111, −31), Viper (48, −8) und Pantherine (56, −3) liegen in Binnengewässern, die seit den gewachsenen Seen größer sind; sie haben kein Heimatgebiet. Die Harpyie (140, 26) steht an Land, ihr Einfluss erreicht aber kein Kerngebiet; Ursache noch nicht geprüft. Ob ein Seevolk wie die Axolotl vom Ufer seines Sees aus rechnet, ist offen. CORALOR ist vorerst gestrichen; das Schaubild `voelkerkarte.png` zeigt sie noch und stammt aus einem älteren Stand der Küsten im Nordwesten.
+- E - Mittelpunkte in Seen (2026-12-16, T-071): Ein Mittelpunkt im Wasser bleibt ein Fehler; Seevölker rechnen nicht vom See aus, ihr Mittelpunkt liegt am Ufer. Neu gesetzt: Saola (−100 / 12) am Westufer im Regenwald, Axolotl (−111,5 / −31) am Westufer ihres Sees, Viper (48,5 / −8) und Pantherine (55,5 / −3) jeweils am Ufer im Regenwald. Die Serval sind von 66 / −9 nach 62,5 / −13 gezogen, wo mehr feuchtes Grasland liegt; ihr Gebiet bleibt das kleinste. Vergleich alt/neu mit Flächen: `mittelpunkte_vergleich.png`. CORALOR ist vorerst gestrichen; das Schaubild `voelkerkarte.png` zeigt sie noch und stammt aus einem älteren Stand der Küsten im Nordwesten.
+- O - Gebirgsvölker (T-162): Das Profil `mountains` wertet nur Klimazonen, Hochgebirge ist aber erst ab 2500 m eine eigene Zone. Die Harpyie (140 / 26) kommt deshalb auf kaum ein Heimatgebiet, Zwerge und Greifen auf wenig. Vorschlag: Eignung zusätzlich aus Höhe oder Relief.
 - E - Neue Mittelpunkte statt Meer (2026-12-07, T-071): Gnome (−101,4 / 40,4) bei den Menschen, wo sie nach `humanic.md` ohnehin leben; Husky (−107,2 / 71,8) in der Mitte der Nordinsel, allein und rundum an der Küste; Girtablilu (−117,4 / 27,6) in der Wüste am großen Fluss, nahe Waldrand und See. Jackal liegt seit T-111 wieder an Land.
+- E - Brutahk im Südkamm (2026-12-16, T-155): Der Südkamm war im Relief nur Altgebirge um 950 m, die Brutahk lebten dort mild (kältester Monat +1 bis −4 °C). Der Entwickler hat ihn in `lore/relief_absicht.png` als Hochgebirge in vier Massiven gemalt; gewünscht ist für die Riesen ein kältester Monat um −12 °C. Neue Mittelpunkte: Riesen (72 / −46) an der Flanke des mittleren Massivs, des kältesten (2300 m, kältester Monat −12,4 °C; der Gipfel bei 69 / −45 wäre mit −15,9 °C zu kalt), Goliath (44 / −43) auf den westlichen Massiven (Berge, nicht kalt), Ursin bleiben im Wald südlich davon (62 / −49). Ein Tausch mit den Caniden ist verworfen: Wolfkin und Husky leben schon passend kalt (−13 und −14 °C).
 - O - Die Fennari leben weit getrennt voneinander (Husky auf den Nordinseln im Westen, Wolfkin, Shepherd und Fennec auf dem Ostkontinent, Kitsune im fernen Osten), halten aber als Caniden zusammen. Wie dieser Zusammenhalt über die Entfernung funktioniert (Kontakt, Handel, Wanderung), ist offen.

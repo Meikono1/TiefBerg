@@ -11,8 +11,8 @@ Quellen:
   data/world/rock_provinces.bin    Eisschild
   data/world/soils.bin             Bodenanteile (tools/boeden.py)
   data/world/soil_moisture.bin     Wasserkategorien (tools/boeden.py)
-  lore/Version 11 HM.png           Höhe und Hangneigung (ebenen.HEIGHTMAP)
-  lore/world/climate-data/temperature_coldest_month   kältester Monat (frostfrei)
+  lore/Version 9 HM.png            Höhe und Hangneigung (Landstand, ebenen.read_surface über boeden)
+  lore/world/climate-adjusted/temperature_coldest_month   kältester Monat (frostfrei, tools/klima.py)
 Ergebnis:
   data/world/plants.bin            Ebenen-Datei: je Pflanze ein Layer (Linien je Region <id>_<region>),
                                    0 = kein Vorkommen, 255 = beste Stelle dieser Pflanze

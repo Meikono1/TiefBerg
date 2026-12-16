@@ -2,7 +2,7 @@
 
 Regeln: lore/welt_konfiguration.md Abschnitt 8 (Spielfeld), Design-Referenz Abschnitt 4.
 Quellen:
-  lore/Version 11 HM.png           Heightmap (ebenen.HEIGHTMAP): Wasser ist, was auf oder unter dem Meeresspiegel liegt
+  lore/Version 9 HM.png            Landstand (ebenen.read_surface): Wasser ist, was auf oder unter dem Meeresspiegel liegt
   data/world/inland_waters.bin, .yaml  Seen über dem Meer mit Seespiegel (tools/fluesse.py, tools/seen.py)
 Ergebnis:
   data/world/landmask.bin          Ebenen-Datei mit einem Layer „land“ (255 = Land, 0 = Wasser), 8192 × 4096
@@ -66,7 +66,7 @@ def raised_lakes(meters, lakes, levels):
 
 
 def build():
-    meters = ebenen.read_heightmap()
+    meters = ebenen.read_surface()
     lakes = ebenen.read_raster(seen.OUT_NAME, seen.MAGIC)
     land = (meters > 0.0) & ~raised_lakes(meters, lakes, seen.read_lake_levels())
     area = ebenen.cell_area_km2(HEIGHT, WIDTH)

@@ -118,4 +118,6 @@ Die Kataru stehen im Konflikt mit den NAGALITH und den HYRAX.
 
 - O - Größen aller Rassen werden gesammelt geprüft, sobald alle Kulturgruppen stehen (T-073).
 - O - Wie die Clans der Kataru aufgebaut sind (bisher nur bei den Ruhehäusern erwähnt) und wie Clan und Stadtführung zusammenhängen.
+- E - Mittelpunkte seit 2026-12-16 (T-071): Pantherine bei 55,5 / −3 am Seeufer im Regenwald statt im See; Serval bei 62,5 / −13 statt 66 / −9, wo mehr feuchtes Grasland liegt.
+- O - Das Gebiet der Serval bleibt das kleinste aller Völker, weil ihr Profil reine Savanne ist und das Feuchtgrasland schlecht trifft (T-162).
 - E - Wer mit wem Nachkommen haben kann, steht in der Reproduktionstabelle (Abschnitt 5, T-063).

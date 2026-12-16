@@ -2,7 +2,7 @@
 
 Regeln: lore/welt_konfiguration.md Abschnitt 13 (Atlas-Karte).
 Quellen:
-  lore/Version 11 HM.png           Heightmap (ebenen.HEIGHTMAP): Höhe, Meerestiefe, Reliefschattierung
+  lore/Version 12 HM.png           Heightmap (ebenen.HEIGHTMAP): Höhe, Meerestiefe, Reliefschattierung
   data/world/landmask.bin          Land und Wasser in voller Auflösung (tools/landmaske.py)
   data/world/inland_waters.bin, .yaml  Ozean, Seen mit Seespiegel und Art (tools/fluesse.py, tools/seen.py)
   data/world/koeppen.bin           Köppen-Klasse je Zelle, ergibt die Vegetationsfarbe (tools/klimazonen.py)

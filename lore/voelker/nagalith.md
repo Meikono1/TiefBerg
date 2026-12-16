@@ -167,4 +167,5 @@ Die Nagalith stehen im Konflikt mit den KATARU (`lore/voelker/kataru.md`). Die D
 - O - Ob die DraconicNaga neben dem Fel auch göttliche Magie über Tattoos nutzen.
 - O - Name und Zeichen der Stelle „Beschützer der Nagalith“ und was sie für Opfer verlangt.
 - O - Nagaji (T-065) und Naga-Szenario (Abschnitt 11) bauen auf dieser Zivilisation auf.
+- E - Mittelpunkt der Viper seit 2026-12-16 (T-071) bei 48,5 / −8, am Ufer des Sees, in dem er vorher lag, im Regenwald.
 - E - Wer mit wem Nachkommen haben kann, steht in der Reproduktionstabelle (Abschnitt 5, T-063).

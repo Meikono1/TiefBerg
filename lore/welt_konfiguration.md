@@ -72,7 +72,7 @@ Befunde:
 - Unter den neuen Rechenregeln entsteht der große Regenwald im Ostkontinent nicht mehr; der Quellsee auf Meereshöhe erzeugt nur Regenwald in seiner Nähe.
 - Das Simulatorjahr (365,26 Erdtage) weicht vom Spielkalender ab (276 Tage à 20 h = 230 Erdtage, Abschnitt Zeit der Design-Referenz). Entschieden: Der Kalender bleibt; Monatswerte des Simulators gelten je Spielmonat.
 
-Entscheidung 2026-12-03: Der neue Simulator wird vorerst nicht verwendet. Die alten Klimadaten (Abschnitte 5 und 6) bleiben Quelle; die Werkzeuge rechnen auf `Version 8 HM.png` (T-111). Die Klimazonen bleiben ohne Höhenkorrektur: Sie sind gestaltetes Klima, und eine Neuberechnung mit den Höhen von V8 brachte zu viel Wüste und Hitze. Einzige Ausnahme ist Regel 8 in Abschnitt 5 (Regenwald Ost). Entscheidung 2026-12-07 (T-110): Seit dem großen Update (0.2.5) bricht der Simulator auch bei Erdwerten nach wenigen Minuten ab, im schnellen wie im detaillierten Modell. Das alte Klima ist damit endgültig; an das neue Relief wird es mit eigenen Regeln angepasst (T-141). Ein späterer stabiler Simulator kann es ersetzen, das wäre eine neue Aufgabe.
+Entscheidung 2026-12-03: Der neue Simulator wird vorerst nicht verwendet. Die alten Klimadaten (Abschnitte 5 und 6) bleiben Quelle; die Werkzeuge rechnen auf `Version 8 HM.png` (T-111). Die Klimazonen bleiben ohne Höhenkorrektur: Sie sind gestaltetes Klima, und eine Neuberechnung mit den Höhen von V8 brachte zu viel Wüste und Hitze. Einzige Ausnahme ist Regel 8 in Abschnitt 5 (Regenwald Ost). Entscheidung 2026-12-07 (T-110): Seit dem großen Update (0.2.5) bricht der Simulator auch bei Erdwerten nach wenigen Minuten ab, im schnellen wie im detaillierten Modell. Das alte Klima ist damit endgültig; an das neue Relief wird es mit eigenen Regeln angepasst (T-141). Ein späterer stabiler Simulator kann es ersetzen, das wäre eine neue Aufgabe. Umgesetzt 2026-12-15: Abschnitt 6, Klima ans neue Relief.
 
 ---
 
@@ -256,15 +256,18 @@ Das heutige Relief wirkt gezeichnet: Ketten als gleichmäßige Bänder, Flachlan
 | Wahrzeichen-Berg | Lila 163, 73, 164 | Fleck in Größe des Bergfußes; dort entsteht der höchste Berg der Welt (8849 m), einzeln und steil. Es zählt nur der größte Fleck |
 | Durchgang | Schwarz 0, 0, 0 | Strich quer durch eine Kette; dort entsteht ein schmales, tiefes Tal (rund 50 km breit). Klippen und Engstellen darin sind Orte im Ortsgraph (T-096), kleiner als ein Pixel der Weltkarte |
 
-**Stand 2026-12-01:** Wahrzeichen-Berg in der Lücke der Zentralkette nahe dem Spielgebiet am Anfang; Grund in der Lore offen (O). Durchgänge sind nur als Lücken gemalt, und dabei bleibt es (Entscheidung 2026-12-07, T-113): Die Welt ist, wie sie ist; die Völker richten sich nach den vorhandenen Sätteln und Lücken, Handelswege werden nicht ins Gelände gezeichnet. Im Nordwestland („England“) wurde Hochgebirge auf Altgebirge gesetzt: Hügelland mit rauen Höhenzügen statt einer Hochgebirgskette.
+**Stand 2026-12-01:** Wahrzeichen-Berg in der Lücke der Zentralkette nahe dem Spielgebiet am Anfang, wo drei Platten zusammenschieben; ein natürliches Weltwunder. Grund in der Lore offen (O; Ideen des Entwicklers 2026-12-16: religiöse Bedeutung, Ort der Kobolde, Ausgangspunkt der Drachen). Durchgänge sind nur als Lücken gemalt, und dabei bleibt es (Entscheidung 2026-12-07, T-113): Die Welt ist, wie sie ist; die Völker richten sich nach den vorhandenen Sätteln und Lücken, Handelswege werden nicht ins Gelände gezeichnet. Im Nordwestland („England“) wurde Hochgebirge auf Altgebirge gesetzt: Hügelland mit rauen Höhenzügen statt einer Hochgebirgskette.
 
 ### Relief aus der Absichtskarte (Export Version 8, T-113)
 
-**Umsetzung:** `tools/relief.py` (Bausteine in `tools/relief_werkzeuge.py`) liest `relief_absicht.png`, `Version 6 HM.png`, `data/world/koeppen.bin` und `lore/flussvorgaben.yaml` (Abschnitt 7) und schreibt `lore/Version 8 HM.png` (16 Bit, 8192 × 4096, Skala wie Version 6) sowie die Vorschau `lore/relief.png` (Schummerung). Meer, Meeresboden und Küste kommen unverändert aus Version 6; nur das Land wird neu gebaut. Ausnahme: Quellseen vorgegebener Flüsse werden Land (Senke, siehe Punkt 11). Version 7 ist derselbe Stand ohne Punkt 11 und wird nicht mehr erzeugt. Gerechnet wird auf 4096 × 2048 (9,8 km je Zelle), danach bikubisch auf volle Auflösung mit Feinstruktur: 30 % der örtlichen Unruhe (Standardabweichung der Höhe über rund 20 km), mindestens 6 m, auf dem Eisschild ein Zehntel davon. Ebenen und Hochflächen bleiben so glatt, Gebirge werden kleinteilig. Laufzeit rund 1,5 min.
+**Umsetzung:** `tools/relief.py` (Bausteine in `tools/relief_werkzeuge.py`) liest `relief_absicht.png`, `Version 6 HM.png`, das gestaltete Zonenbild `02-climate_zones-raw.png` (Abschnitt 5) und `lore/flussvorgaben.yaml` (Abschnitt 7) und schreibt `lore/Version 8 HM.png` (16 Bit, 8192 × 4096, Skala wie Version 6) sowie die Vorschau `lore/relief.png` (Schummerung). Meer, Meeresboden und Küste kommen unverändert aus Version 6; nur das Land wird neu gebaut. Ausnahme: Quellseen vorgegebener Flüsse werden Land (Senke, siehe Punkt 11). Version 7 ist derselbe Stand ohne Punkt 11 und wird nicht mehr erzeugt. Gerechnet wird auf 4096 × 2048 (9,8 km je Zelle), danach bikubisch auf volle Auflösung mit Feinstruktur: 30 % der örtlichen Unruhe (Standardabweichung der Höhe über rund 20 km), mindestens 6 m, auf dem Eisschild ein Zehntel davon. Ebenen und Hochflächen bleiben so glatt, Gebirge werden kleinteilig. Laufzeit rund 3,5 min.
+
+**Ortsfest (T-157, 2026-12-16):** Eine Änderung der Absichtskarte wirkt nur in ihrer Gegend und den Einzugsgebieten, die dorthin entwässern. Dafür liest das Werkzeug nichts, was erst aus der Heightmap entsteht: EF kommt aus dem Zonenbild, nicht aus `koeppen.bin` (die über `klima.py` und `klimazonen.py` aus dieser Heightmap folgt; das Relief hinge sonst vom Lauf davor ab). Bei der Senkenfüllung entscheidet bei gleicher Höhe die Zellnummer (sonst hing die Reihenfolge in Ebenen vom ganzen Raster ab, und ein neues Gebirge im Süden verschob Abfluss und Erosion im Flachland der ganzen Welt). Die Grate von Hoch- und Altgebirge werden über das ganze Land gestreckt statt nur über die Gebirge (Punkt 4 und 5). Probe: mit der Absichtskarte vor T-157 außerhalb von 1000 km um die Änderung 0,37 % des Landes über 1 m anders, fast alles in einem Einzugsgebiet nördlich davon; vorher 3,8 %, verteilt über die Welt. Die Umstellung selbst hat das Land einmalig verschoben (8,8 % über 1 m, 0,38 % über 50 m, höchstens 497 m).
+- O - Die Neigung der Tafelländer kommt aus dem gemeinsamen Zufallsstrom, eine Zahl je Tafelland. Entsteht oder entfällt eines, verschiebt sich das Rauschen der ganzen Welt. Eine eigene Quelle je Tafelland würfelt das Relief einmal ganz neu (Probe 2026-12-16: 90 % des Landes anders) und ist darum nicht umgesetzt; nötig erst, wenn ein Tafelland neu gemalt wird.
 
 Annahmen (O - Vorschlag), Startwerte für die Abstimmung in Runden:
 
-1. **Eis:** Landzellen mit Köppen EF werden zusätzlich Eisschild, außer in Hoch- und Altgebirge (dort stammt EF von den alten Gipfelhöhen und bedeutet Gletscher, keine Eiskuppel). Ein Küstensaum von 120 km ± 50 km (Rauschen) bleibt eisfrei und wird Altgebirge (Küstengebirge); die Kuppel beginnt dahinter.
+1. **Eis:** Landzellen mit EF im Zonenbild werden zusätzlich Eisschild, außer in Hoch- und Altgebirge (dort stammt EF von den alten Gipfelhöhen und bedeutet Gletscher, keine Eiskuppel). Ein Küstensaum von 120 km ± 50 km (Rauschen) bleibt eisfrei und wird Altgebirge (Küstengebirge); die Kuppel beginnt dahinter.
 2. **Grundhöhe je Klasse**, über rund 50 km weich ineinander übergehend: Tiefland 90 m, Hügelland 380 m, Becken 300 m, Altgebirge 650 m, Hochgebirge 900 m (niedrig, damit Täler zwischen Ketten tief liegen), Eisschild 400 m. Zur Küste hin fällt sie auf ein Viertel (± 0,15, Rauschen), über 250 km mal e^(± 0,7) (je Küste verschieden: steile und flache Küsten). Dazu Unruhe je Klasse (Tiefland ± 25 m, Hügelland ± 130 m, Gebirge ± 120–150 m, Eis ± 5 m).
 3. **Tafelland:** Hochfläche 1000 m ± 350 m (großräumig), Abbruchkante auf rund 20 km, ihr Verlauf um bis zu 60 km verzerrt. Jedes Plateau ist in eine zufällige Richtung gekippt: auf der hohen Seite die volle Stufe als Steilkante, auf der niedrigen nur 30 % davon (sanftes Auslaufen). Plateaus ab 400 Zellen bekommen ab 45 % des größten Randabstands eine zweite Stufe von 250 m. Vor der Steilkante (15–60 km) stehen vereinzelt Zeugenberge auf Höhe der Hochfläche.
 4. **Hochgebirge:** Kammhöhe aus den alten Gipfelhöhen der Umgebung (Version 6), begrenzt auf 4000–7000 m; entlang der Kette um bis zu 35 % abgesenkt (Sättel). Kämme aus verzerrtem Kammrauschen (verzweigte Grate), Profil `0,55 + 0,45 · Grat^0,6`, weicher Rand über rund 25 km (Vorgebirge).
@@ -312,9 +315,9 @@ Der Meeresboden von Version 6 rechnete die Tiefe nur aus dem Küstenabstand, der
 
 **Skala ab Version 10 (Entscheidung 2026-12-03):** Unter dem Meer reichte die Heightmap nur bis 3792 m. Ab Version 10 liegt der Meeresspiegel bei Grauwert 0,5 statt 0,3, linear wie bisher: Gipfel 8849 m bei 1,0, tiefster Punkt 8849 m unter dem Meer bei 0, 0,27 m je Stufe. `tools/ebenen.py` führt die Skala je Fassung (`Scale`; Version 6 bis 9 `SCALE_TO_V9`). In der Klimasimulation ist dann Meeresspiegel 0,5 einzustellen (T-110).
 
-### Meeresboden aus Platten (Export Version 10, T-121; Version 11, T-123)
+### Meeresboden aus Platten (Export Version 10, T-121; Version 11, T-123; Version 12, T-157)
 
-`tools/meeresboden.py` liest `lore/Version 9 HM.png` (Skala bis Version 9) und schreibt `lore/Version 11 HM.png` (Skala ab Version 10; Version 10 aus T-121 bleibt als Stand ohne Tiefseeberge liegen) sowie `lore/meeresboden.png` (Meerestiefe mit Legende). Nur Ozeanpixel bekommen einen neuen Boden; Land und Seen bleiben auf den Meter gleich, das Werkzeug bricht sonst ab. Der Boden wird auf halber Auflösung (rund 10 km je Pixel) gerechnet und hochskaliert; Abstände zu Küste und Linien sind Großkreisabstände. Laufzeit rund 50 s. Annahmen (O - Vorschlag):
+`tools/meeresboden.py` liest `lore/Version 9 HM.png` (Skala bis Version 9) und schreibt `lore/Version 12 HM.png` (Skala ab Version 10; Version 10 aus T-121 bleibt als Stand ohne Tiefseeberge liegen, Version 11 als Stand vor dem Südkamm) sowie `lore/meeresboden.png` (Meerestiefe mit Legende). Nur Ozeanpixel bekommen einen neuen Boden; Land und Seen bleiben auf den Meter gleich, das Werkzeug bricht sonst ab. Der Boden wird auf halber Auflösung (rund 10 km je Pixel) gerechnet und hochskaliert; Abstände zu Küste und Linien sind Großkreisabstände. Laufzeit rund 50 s. Annahmen (O - Vorschlag):
 
 1. **Schelf:** Breite aus dem Hinterland wie in der Vorlage (`tools/meeresboden_vorlage.py`, Bild `lore/meeresboden_vorlage.png`): rund 220 km vor Tiefland (mittlere Landhöhe im Umkreis von 250 km bis 150 m), 30 km vor Bergland (ab 900 m), 20 km vor aktiven Rändern (Kollision, Ophiolith und aktive Bögen bis 300 km; erloschene Bögen zählen nicht, T-123), 15 km um Vulkaninseln; Inseln höchstens 0,3 · Wurzel ihrer Fläche; großräumig schwankend (Faktor exp(± 0,6) in Strukturen um 500 km). Jedes Meerpixel übernimmt die Breite der nächsten Küste, weich gezeichnet über 80 km, damit benachbarte Küsten ineinander übergehen. Tiefe 10 m an der Küste bis 140 m an der Schelfkante.
 2. **Hang:** 50 km plus 0,6 · Schelfbreite (höchstens 200 km) bis zur Tiefsee.
@@ -330,6 +333,9 @@ Der Meeresboden von Version 6 rechnete die Tiefe nur aus dem Küstenabstand, der
 - O - Die Klimasimulation kennt den neuen Meeresboden nicht; er soll das Klima nicht spürbar ändern (Entscheidung 2026-12-03).
 
 **Ergebnis 2026-12-06 (Version 11, T-123):** 17 Hotspots mit Spuren von 210 bis 3500 km (lang im schnellen Großen Ozean, kurz in den langsamen Platten des Westmeers), 923 vereinzelte Berge auf 231 Mio. km² altem Boden, zusammen 1230 Berge auf 0,8 % der Ozeanpixel. Mittlere Tiefe 3749 m, Median 4403 m, tiefster Punkt 8274 m, Schelf 10,7 % des Ozeans (schmalere Schelfe vor erloschenen Bögen fallen weg). Die Weltdaten wurden mit Version 11 neu erzeugt.
+
+**Version 12 (T-157, 2026-12-16):** Der Südkamm ist in der Absichtskarte in vier Massiven als Hochgebirge gemalt statt Altgebirge um 950 m (Lebensraum der Brutahk, Ziel der Riesen kältester Monat um −12 °C). Kette `relief.py` → `relief_seen.py` → `meeresboden.py`. Im Süden (25–55° S, 28–105° O) liegen jetzt 765.000 km² über 1500 m (Version 11: 71.000 km²); das mittlere Massiv (69° O / 45° S) hat über 200 km im Mittel 3000 m (vorher 1820 m). Hochgebirge weltweit Median 2212 m, 90 % unter 3479 m. Außerhalb des Südens weicht das Land von Version 11 ab durch die einmalige Verschiebung (Relief aus der Absichtskarte, Ortsfest). Der Meeresboden weicht auf 3,3 % des Ozeans ab (höchstens 2257 m), weil `meeresboden.py` Flüsse, Fließrichtung und Gesteinsräume liest, die seit T-141 neu sind.
+- E - Kreislauf aufgelöst (T-140, 2026-12-16): `meeresboden.py` liest `rivers.bin`, `flow_direction.bin`, `rock_provinces.bin` und `inland_waters.bin`, die aus dem Land entstehen. Diese Stufen lesen nur den Landstand (`Version 9 HM.png`), der Meeresboden läuft nach ihnen (Abschnitt 8, Weltkette).
 
 ### Vulkane (T-125)
 
@@ -381,9 +387,9 @@ Obsidian und Bims entstehen aus kieselreicher Schmelze; die basaltischen Schildv
 
 ### Heightmap als Quelle der Weltdaten (T-111)
 
-`lore/Version 10 HM.png` (seit T-121, vorher Version 9) ist die einzige Quelle für Höhe, Küste und Meerestiefe aller Werkzeuge in `tools/` (außer den Erzeugern der Heightmap selbst: `hoehenmodell_meer.py`, `relief_vorlage.py`, `relief.py`, `relief_seen.py`, `meeresboden.py`). Gelesen wird sie nur über `tools/ebenen.py` (`read_heightmap`): Höhe in m = (Grauwert − 0,5) · 17 698 (Skala ab Version 10; bis Version 9 (Grauwert − 0,3) · 12 641), Meer und Binnengewässer auf Meereshöhe sind negativ (Tiefe), Land positiv. Wasser ist, was auf oder unter 0 m liegt; Ozean ist die größte zusammenhängende Wasserfläche, der Rest sind Binnengewässer auf Meereshöhe. Die Meermaske (`Version5 Meermaske.png`) braucht nur noch `hoehenmodell_meer.py` für Version 6.
+`lore/Version 12 HM.png` (seit T-157; vorher Version 11, 10, 9) ist die einzige Quelle für die Meerestiefe, ihr Landstand `lore/Version 9 HM.png` die einzige für Höhe an Land und Küste (`ebenen.read_surface`, Abschnitt 8, Weltkette), für alle Werkzeuge in `tools/` (außer den Erzeugern der Heightmap selbst: `hoehenmodell_meer.py`, `relief_vorlage.py`, `relief.py`, `relief_seen.py`, `meeresboden.py`). Gelesen wird sie nur über `tools/ebenen.py` (`read_heightmap`): Höhe in m = (Grauwert − 0,5) · 17 698 (Skala ab Version 10; bis Version 9 (Grauwert − 0,3) · 12 641), Meer und Binnengewässer auf Meereshöhe sind negativ (Tiefe), Land positiv. Wasser ist, was auf oder unter 0 m liegt; Ozean ist die größte zusammenhängende Wasserfläche, der Rest sind Binnengewässer auf Meereshöhe. Die Meermaske (`Version5 Meermaske.png`) braucht nur noch `hoehenmodell_meer.py` für Version 6.
 
-Für Landregeln (Höhe je Zelle, Hangneigung, Senken für Böden und Gesteinsräume) gilt die Oberfläche: Wasser zählt als Spiegel auf 0 m, der Meeresboden geht nicht ein (`surface_m`). Die Seen über dem Meer stehen nicht in der Heightmap; sie entstehen aus der Wasserbilanz (Abschnitt 7, Seen). Die Klimadaten bleiben die alten (Lauf 2026-10-10 und 2026-10-23 auf Version 5, Abschnitt 1, Entscheidung 2026-12-03).
+Für Landregeln (Höhe je Zelle, Hangneigung, Senken für Böden und Gesteinsräume) gilt die Oberfläche: Wasser zählt als Spiegel auf 0 m, der Meeresboden geht nicht ein (`surface_m`). Die Seen über dem Meer stehen nicht in der Heightmap; sie entstehen aus der Wasserbilanz (Abschnitt 7, Seen). Die Klimadaten sind die alten (Lauf 2026-10-10 und 2026-10-23 auf Version 5, Abschnitt 1, Entscheidung 2026-12-03), angepasst an das heutige Relief (Abschnitt 6, Klima ans neue Relief, T-141).
 
 - O - Meerestiefe als Wert des Spielfelds für Wasservölker (`FieldSampler`, Design-Referenz Abschnitt 4): braucht ein Raster mit mehr als einem Byte je Zelle (T-115).
 
@@ -426,11 +432,7 @@ Welche Ebene aus welchem Lauf stammt, steht in Abschnitt 6.
 ### Regeln
 
 1. 5 × 5-Modusfilter auf Land
-2. **Südkette grüner** (Landkomponente bei 4° O / 22° N, Breite < 29°), nur B-Klimate (Zonen 3 und 4):
-   - Breite > 24,5° → Mittelmeerklima (6)
-   - 17,5° bis 24,5° → Steppe (5)
-   - < 17,5° → Savanne (2)
-   - Die drei Grenzen (29°, 24,5°, 17,5°) laufen nicht als gerade Breitenlinie, sondern sind je um geglättetes Rauschen verschoben, höchstens ± 1,5° (O - Vorschlag, 2026-10-24; vorher harte Kante quer über die Halbinsel)
+2. **Südkette** (T-156, 2026-12-15; ersetzt „Südkette grüner“): Auf der Insel bei 4° O / 22° N kommen Köppen-Klasse und Zone aus den angepassten Monatswerten statt aus dem Zonenbild, wie bei Regel 8 und vor Regel 1, damit der Modusfilter die Ränder glättet. Den Regen dafür bringt Regel 5 in Abschnitt 6 (Passat, Sommermonsun, Winterregen). Vorher färbte die Regel nur die Zonen nach Breite um (über 24,5° Mittelmeer, bis 17,5° Steppe, darunter Savanne): Das ergab gerade Streifen quer über die Insel, und Böden und Pflanzen sahen weiter die Wüste der Zahlen.
 3. **Hochgebirge:** Höhe ≥ 2500 m → 13, außer Eisschild (Länge −52° bis −15°, Breite 58° bis 86°). Seit 2026-12-03 auf Version 8 (T-111): Die Gebirge dort sind schmale, gegliederte Grate und im Zellmittel viel niedriger als in Version 5 (Kern der Nordkette 2290 statt 6341 m). Hochgebirge schrumpft von 7,1 auf 1,8 Mio. km²; frei werden vor allem Kontinental, Tundra und gemäßigter Wald. Auch der Anteil der Pixel über 2500 m je Zelle ergibt dasselbe. Entschieden: 2500 m bleibt.
 4. **Kleinflächen < 40 px** auflösen (nicht 13; Zone 12 nur außerhalb des Eisschilds)
 5. **Meer:** Ordinalwerte (tropisch → gemäßigt → kalt → Packeis) geglättet (Gauß 3 × 5 px; umgesetzt als Sigma 3 px in der Breite, 5 px in der Länge, nur über Meer gewichtet)
@@ -438,8 +440,13 @@ Welche Ebene aus welchem Lauf stammt, steht in Abschnitt 6.
 7. **Binnengewässer:** alle Binnengewässer aus `inland_waters.bin` → 25 (auf Meereshöhe und Seen aus der Wasserbilanz)
 8. **Regenwald Ost** (T-114, entschieden 2026-12-03; angewendet vor Regel 1, damit der Modusfilter die Ränder glättet): Im Ostkontinent zwischen 20° und 95° O und 18° S bis 12° N kommen Köppen-Klasse und Zone aus den Monatswerten von Lauf 2026-10-23 (Abschnitt 6) statt aus dem Zonenbild. Der Regenwald reicht dort weiter nach Osten, der Wüstenblock östlich davon schrumpft zugunsten von Savanne und Steppe. Einteilung nach Köppen-Geiger aus Monatstemperatur und -niederschlag; bei Sommer- und Wintertrockenheit zugleich gilt Wintertrockenheit (w vor s), so trifft sie die Klassen des Laufs zu 96 %.
    - O - Vorschlag: Die vier Grenzen sind wie bei Regel 2 um geglättetes Rauschen verschoben, höchstens ± 1,5°, damit keine gerade Kante entsteht.
+   - Seit T-141 kommen die Monatswerte aus `lore/world/climate-adjusted/` (Abschnitt 6, Klima ans neue Relief).
+9. **Relief** (T-141, 2026-12-15; angewendet nach dem Küstenabgleich und vor Regel 8 und 2): Die Köppen-Klasse wird zweimal aus Monatswerten bestimmt (wie Regel 8), einmal aus den Zahlen von Lauf 2026-10-23, einmal aus den angepassten. Nur wo beide verschieden sind, hat das neue Relief das Klima geändert; dort übernimmt das Zonenbild die neue Klasse, die Zone folgt ihr. Überall sonst bleibt das gestaltete Klima aus dem Bild. Eine komplette Neueinteilung aus den Zahlen ist verworfen (Entscheidung 2026-12-03).
+10. **Eisschild** (T-159, 2026-12-16; angewendet nach dem Modusfilter, vor Regel 3 und 4): Land im Eisschild (Länge −52° bis −15°, Breite 58° bis 86°) wird Zone 12 (Eis), Köppen EF, wie Gesteinsraum `ICE_SHEET` (Abschnitt 9) und Boden (Abschnitt 11) dort. Das Zonenbild zeigte auf der Insel 67 % Taiga, 19 % Tundra und 14 % Kontinental; auch die angepassten Monatswerte sind zu warm (wärmster Monat auf der Kuppel um 3000 m noch +1,8 °C), weil der Klimalauf die Eiskuppel nicht kannte und das Temperaturgefälle des Laufs schwach ist (Abschnitt 6). Über einem Eisschild bleibt der Sommer unter 0 °C, weil das Eis selbst kühlt. Der eisfreie Küstensaum aus dem Relief (Abschnitt 4) zählt hier wie in Gestein und Boden noch zum Eis; ihn in allen Ebenen eisfrei zu machen ist T-160 (Erweiterung).
 
-Ergebnis (2026-10-23): Zone 12 (Eis) kommt nicht vor. Das EF im Bild liegt nur auf Gipfeln über 2500 m und wird Hochgebirge, der Eisschild ist Tundra.
+Ergebnis (2026-12-16, Anteil am Land, 155 Mio. km²): Feuchte Subtropen 23,5 %, Steppe 20,9 %, heiße Wüste 13,7 %, Savanne 12,6 %, Kontinental 9,6 %, Regenwald 9,5 %, Mediterran 4,1 %, gemäßigter Wald 3,1 %, Hochgebirge 1,3 %, Eis 1,0 % (nur der Eisschild), Taiga 0,5 %, kalte Wüste 0,1 %, Tundra unter 0,1 %. Taiga und Tundra lagen vor Regel 10 zu 61 % bzw. 97 % auf der Eisinsel.
+
+- E - Warme, extreme Welt (Entwickler 2026-12-16): Viel Wüste und Steppe und zugleich viel mehr Regenwald als auf der Erde sind gewollt, ein Planet mit Extremen in beide Richtungen; kaltes Land ist knapp, weil fast alles Land zwischen 50° N und 50° S liegt. Nicht am Klima ausgleichen, sondern über die Verteilung der Völker und ihrer Heimat.
 
 ---
 
@@ -456,12 +463,39 @@ Das World Climate Lab erzeugt eine Welt nicht exakt gleich neu: Mit denselben Ei
 | Ebene | Quelle |
 |---|---|
 | Klimazonen | Lauf 2026-10-10 (Abschnitt 5); im Gebiet von Regel 8 (Regenwald Ost) Lauf 2026-10-23 |
-| Temperatur, Niederschlag, Luftfeuchte als Zahlen | Lauf 2026-10-23. Annahme: Die Abweichung zum gültigen Lauf ist vernachlässigbar |
+| Temperatur, Niederschlag, Luftfeuchte als Zahlen | Lauf 2026-10-23. Annahme: Die Abweichung zum gültigen Lauf ist vernachlässigbar. Temperatur, Niederschlag, Regen, Schnee und Bodenwasser angepasst ans heutige Relief (`lore/world/climate-adjusted/`, unten) |
 | Wind | Lauf 2026-10-23, Aufnahmen über das Jahr (Stärke); Richtung aus Windgürteln nach Breitengrad (T-039) |
 | Meeresströmung | Lauf 2026-10-23, Zahlen (Jahresmittel) und Aufnahmen über das Jahr |
 | Gezeiten | Lauf 2026-10-23, Bild `lore/world/tides/tides-raw.png`, über die Legende in Tidenhub zurückgerechnet (Abschnitt 11) |
 
 Die Aufnahmen aus einem Lauf vom 2026-10-20 (Wind, Meeresströmung) sind durch Lauf 2026-10-23 ersetzt, weil dieser näher am gültigen Lauf liegt.
+
+### Klima ans neue Relief (T-141)
+
+Beide Läufe kennen nur das Relief von Version 5. Das heutige Relief (Version 12, Abschnitt 4) hat schmale Grate statt breiter Blöcke, neue Seen und Becken. Einen neuen Lauf gibt es nicht (Abschnitt 1, Entscheidung 2026-12-07); stattdessen passt `tools/klima.py` die Zahlen von Lauf 2026-10-23 mit eigenen Regeln an. Grundsatz: Korrigiert wird nur der Unterschied zwischen dem Relief des Laufs (`elevation` aus `climate-data`, Meer 0 m) und dem heutigen (Oberfläche aus der Heightmap, Mittel je Zelle, Wasser 0 m). Was der Lauf an Regenschatten oder Höhenkälte schon enthält, bleibt; nur die Änderung kommt hinzu. Alle Regeln sind O - Vorschlag, ihre Stärken stehen als Konstanten im Werkzeug.
+
+1. **Temperatur:** Höhenunterschied mal dem Temperaturgefälle des Laufs selbst, gleich für alle Monate, gedeckelt auf ± 15 K (Entscheidung 2026-12-15). Das Gefälle ist gemessen (Jahrestemperatur gegen Höhe nach Abzug des großräumigen Verlaufs): 4,3 K je km bis 60° Breite, 3,4 K je km darüber. Mit den üblichen 6,5 K je km wurde der Boden der Kuhle (unten) wärmer als das Tiefland ringsum, weil der Lauf selbst schwächer abkühlt.
+2. **Regenschatten und Luv:** Windrichtung je Breite aus den Windgürteln (Design-Referenz Abschnitt 4): bis 30° aus Osten, 30–60° aus Westen, darüber aus Osten, Übergänge je ± 5°. Gerechnet wird nur die Ost-West-Richtung. Faktor auf den Niederschlag = (1 + 0,6 je km Anstieg gegenüber dem Mittel der 150 km gegen den Wind) × e^(−0,5 je km Barriere), Barriere = höchster Anstieg gegen den Wind bis 600 km, gewichtet mit e^(−Abstand / 300 km). Die Höhe ist vorher geglättet (Sigma 2 Zellen), weil Regenschatten an großen Formen entsteht, nicht an einzelnen Graten. Angewendet wird das Verhältnis Faktor(heute) / Faktor(Lauf), gewichtet mit der Querlage, danach geglättet und auf 0,33 bis 3 begrenzt. Querlage (T-158, 2026-12-16): Weil nur Ost-West-Wind gerechnet wird, gäbe eine Kette, die selbst von Ost nach West läuft, an jedem Gipfel und Sattel abwechselnd Luv und Lee. Das Verhältnis wirkt darum nur so weit, wie das heutige Gelände quer zum Wind steht: Gewicht = cos² des Winkels zwischen Gefälle und Windrichtung auf der Höhe, geglättet mit 150 km, unter 0,5 m Gefälle je km anteilig gegen 0 (Verhältnis hoch Gewicht). Längs einer Ost-West-Kette bleiben die Zahlen des Laufs; Quertäler im Lee hoher Massive behalten ihren Regenschatten.
+3. **Große Binnengewässer:** Binnengewässer aus der Heightmap ab 2000 km², soweit der Lauf dort Land hatte. Sie mildern die Jahresschwankung (am Ufer um 30 %, fällt mit e^(−Abstand / 60 km)) und bringen unter dem Wind bis 200 km mehr Niederschlag (am Ufer + 20 %, fällt mit e^(−Abstand / 80 km)). Seen über dem Meer aus der Wasserbilanz (Abschnitt 7) gehen nicht ein, weil sie erst in `fluesse.py` entstehen; die großen Seen liegen mit ihrem Boden unter 0 m und stehen deshalb in der Heightmap (Abschnitt 4, Seen im Relief).
+4. **Kessellagen** (Wunsch des Entwicklers 2026-12-15 für die Kuhle): In 16 Richtungen wird geprüft, ob der Horizont bis 400 km mindestens 400 m über der Zelle liegt. Ab 6 von 16 verschlossenen Richtungen beginnt die Wirkung, voll ab 12: bis 60 % weniger Niederschlag, Jahresschwankung bis 25 % größer. Wie Regel 2 als Verhältnis heute / Lauf, im Logarithmus geglättet (Sigma 4 × 6 Zellen). Die Höhe ist für die Prüfung mit Sigma 4 Zellen (rund 80 km) geglättet: Schmale Längstäler zwischen den Graten einer Kette sind keine Kessel, große Mulden wie die Kuhle bleiben es (T-158, 2026-12-16; vorher Sigma 2 und ungeglättetes Verhältnis, das harte Ringe gab). Kessel (Stärke über 0,5) liegen heute auf 0,32 % der Landfläche, im Lauf auf 0,35 % (vorher 1,0 und 0,55 %).
+
+5. **Südkette** (T-156, 2026-12-15, `tools/klima_suedkette.py`): Die Insel bei 16–27° N liegt unter dem subtropischen Hoch; die Zahlen des Laufs machen sie fast ganz zur Wüste, das Zonenbild zeigt sie als Wüste. Drei Quellen bringen Regen, je als Zuschlag in mm je Monat, der mit dem Abstand von seiner Küste abnimmt (gemessen gegen die Herkunft der Luft, entlang der Zeile bzw. Spalte), vor Regel 2, damit die Hügel im Osten ihn verstärken:
+   - Passat: Ostküste, 200 mm im Jahr am Ufer, Reichweite 300 km, 40 % gleichmäßig, 60 % im Sommer.
+   - Sommermonsun: Südküste, 400 mm am Ufer, Reichweite 300 km, Mai bis Oktober mit Schwerpunkt Juli/August.
+   - Winterregen: Nordküste, 700 mm am Ufer, Reichweite 250 km, Oktober bis April.
+   Auf dem Raster hängt die Insel über eine schmale Landbrücke (rund 20° O, 28–29° N) am Ostkontinent; die Brücke ist ausgenommen. Die Stärken sind mit dem Entwickler am Bild abgestimmt (erst 600/700/450 mm, dann 350/550/700, „zu grün“). Ergebnis auf der Insel: Steppe 59 %, Heiße Wüste 18 %, Mittelmeer 15 % an der Nordküste, Savanne 5 % an der Südküste, Subtropisch feucht 3 % an der Ostspitze; vorher (gemalt) Steppe 66 %, Mittelmeer 33 %.
+   - Zielwert (O - Vorschlag): Steppe überwiegt, Wüste in der nördlichen Mitte und im Westen, grün nur in schmalen Säumen an Süd- und Ostküste.
+
+Abgeleitete Ebenen: Jahresmittel, kältester und wärmster Monat und Jahressumme aus den angepassten Monaten. Regen, Schnee und Bodenwasser (bis 1) ändern sich im selben Verhältnis wie der Niederschlag (Annahme).
+
+**Umsetzung:** `tools/klima.py` liest `lore/world/climate-data/` und die Heightmap und schreibt dieselben Ebenen im selben Format (16-Bit-PNG + JSON) nach `lore/world/climate-adjusted/`, dazu `lore/klima_temperatur.png` und `lore/klima_niederschlag.png` (Änderung gegenüber dem Lauf). Alle Werkzeuge lesen die Klimazahlen nur noch dort (`ebenen.CLIMATE_DIR`); die Zahlen des Laufs braucht nur noch Regel 9 in Abschnitt 5 als Vergleich. Laufzeit rund 35 s.
+
+**Die Kuhle** (rund 51° O / 12° N, südlich der großen Ost-West-Kette): Hochmulde auf rund 1000 m, umgeben von Massiven auf 2500–3300 m, nach Osten offen (700–1100 m). Im Lauf stand dort ein Block von 2500–2900 m mit Cfa, Cfb und Cwa. Nach Regel 1 allein wurde sie Savanne wie ihr Umland; mit Regel 4 liegt im Boden eine Hochsteppe (BSh) inmitten der Savanne, rund 27–28 °C und 500–700 mm im Jahr (vorher 800–1000 mm). Seit T-158 gleichmäßiger, im Kern rund 580–660 mm statt 360–660 mm.
+
+Ergebnis 2026-12-15 (mit Regel 5): Zone geändert auf 11 % der Landfläche. Kontinental 12,7 → 9,8 %, Tundra 0,8 → 0,2 %, Taiga 1,3 → 1,0 %, Savanne 11,1 → 12,5 %, Regenwald 8,4 → 9,4 %, Heiße Wüste 12,6 → 14,0 %, Steppe 20,1 → 20,9 %, Mittelmeer 4,7 → 4,0 %; die übrigen Zonen ändern sich um weniger als einen Prozentpunkt.
+
+- O - Die Aufteilung in Regen und Schnee folgt nicht der geänderten Temperatur.
+- O - Gerechnet wird nur Wind aus Osten oder Westen; die Nord-Süd-Anteile der Passate fehlen.
 
 ---
 
@@ -538,18 +572,28 @@ Ergebnis Version 5 (2026-10-23, nicht mehr gültig): 9.717 / 5.538 / 2.743 Zelle
 
 **Pipeline:** Jede Stufe liest nur die Eingaben und die Ergebnisse früherer Stufen und schreibt eigene Dateien, damit sie einzeln neu erzeugt werden kann.
 
-| Stufe | Werkzeug | Ergebnis | Abschnitt |
-|---|---|---|---|
-| Flüsse, Fließrichtung und Seen | `tools/fluesse.py` | `rivers.bin`, `flow_direction.bin`, `inland_waters.bin` | 7, 10 |
-| Klimazonen und Köppen-Klassen | `tools/klimazonen.py` | `climate_zones.bin`, `koeppen.bin` | 5, 8 |
-| Landmaske des Spielfelds | `tools/landmaske.py` | `landmask.bin` (8192 × 4096) | 8 |
-| Gesteinsräume | `tools/gesteinsraeume.py` | `rock_provinces.bin` | 9 |
-| Vulkane | `tools/vulkane.py` | `volcanoes.yaml` | 4 |
-| Grundgestein und Gesteine | `tools/gestein.py` | `rocks.bin` | 10 |
-| Gezeiten | `tools/gezeiten.py` | `tides.bin` | 11 |
-| Bodenfeuchte und Böden | `tools/boeden.py` | `soil_moisture.bin`, `soils.bin` | 11 |
-| Lagerstätten | `tools/lagerstaetten.py` | `deposits.bin` | 10 |
-| Pflanzen | `tools/pflanzen.py` | `plants.bin` | 12 |
+**Weltkette** (T-140, 2026-12-16): `tools/welt.py` ruft alle Stufen in dieser Reihenfolge auf, jede als eigenen Prozess, bricht beim ersten Fehler ab und schreibt ins Log die Dauer je Stufe und die Dateien, die sich geändert haben (verglichen über den Inhalt). `--ab <Stufe>` beginnt später, etwa `--ab klima`, wenn die Absichtskarte unverändert ist. Nicht in der Kette sind `hoehenmodell_meer.py` (Version 5 → 6, feste Grundlage) und die Vorlagen für Gespräche (`relief_vorlage.py`, `meeresboden_vorlage.py`, `platten.py`), die nur Bilder schreiben.
+
+**Landstand und Endstand:** `meeresboden.py` braucht Flüsse, Binnengewässer und Gesteinsräume, und die entstehen erst aus dem Land. Die Kette trennt darum zwei Stände der Heightmap: Der Landstand (`Version 9 HM.png`, Ergebnis von `relief_seen.py`) legt Land, Küste und Binnengewässer endgültig fest; der Endstand (`Version 12 HM.png`, `ebenen.HEIGHTMAP`) fügt nur den Meeresboden hinzu und hat dieselbe Oberfläche (`meeresboden.py` bricht sonst ab). Wer nur die Oberfläche braucht (Land in m, Wasser 0 m), liest `ebenen.read_surface()` aus dem Landstand; nur wer Meerestiefe braucht (`vulkane.py`, `atlas.py`), liest `ebenen.read_heightmap()` und läuft nach dem Meeresboden. Probe 2026-12-16: Ein zweiter Lauf direkt danach (`--ab klima`) ändert keine Datei der Weltdaten; der Lauf ist damit in sich geschlossen. Einzige Ausnahme war `lore/vulkane.png`, das auf den Atlas des vorigen Laufs zeichnete; seitdem läuft der Atlas vor den Vulkanen. Ganzer Lauf rund 10 min, davon `relief.py` 3,5 min.
+
+| Teil | Stufe | Werkzeug | Ergebnis | Abschnitt |
+|---|---|---|---|---|
+| Relief | Relief aus der Absichtskarte | `tools/relief.py` | `Version 8 HM.png` | 4 |
+| Relief | Seen im Relief (Landstand) | `tools/relief_seen.py` | `Version 9 HM.png` | 4 |
+| Land | Klima ans neue Relief und Südkette | `tools/klima.py` (+ `klima_suedkette.py`) | `lore/world/climate-adjusted/` | 6 |
+| Land | Flüsse, Fließrichtung und Seen | `tools/fluesse.py` (+ `seen.py`) | `rivers.bin`, `flow_direction.bin`, `inland_waters.bin` | 7, 10 |
+| Land | Landmaske des Spielfelds | `tools/landmaske.py` | `landmask.bin` (8192 × 4096) | 8 |
+| Land | Klimazonen und Köppen-Klassen | `tools/klimazonen.py` | `climate_zones.bin`, `koeppen.bin` | 5, 8 |
+| Land | Gesteinsräume | `tools/gesteinsraeume.py` | `rock_provinces.bin` | 9 |
+| Meeresboden | Meeresboden (Endstand) | `tools/meeresboden.py` | `Version 12 HM.png` | 4 |
+| Natur | Atlas (vor den Vulkanen, deren Bild auf den Atlas zeichnet) | `tools/atlas.py` | `lore/atlas.png` | 8 |
+| Natur | Vulkane | `tools/vulkane.py` | `volcanoes.yaml` | 4 |
+| Natur | Gezeiten | `tools/gezeiten.py` | `tides.bin` | 11 |
+| Natur | Grundgestein und Gesteine | `tools/gestein.py` | `rocks.bin` | 10 |
+| Natur | Bodenfeuchte und Böden | `tools/boeden.py` (+ `bodenfeuchte.py`) | `soil_moisture.bin`, `soils.bin` | 11 |
+| Natur | Lagerstätten | `tools/lagerstaetten.py` (+ `seifen.py`) | `deposits.bin` | 10 |
+| Natur | Pflanzen | `tools/pflanzen.py` | `plants.bin` | 12 |
+| Natur | Erreichbarkeit der Völker | `tools/erreichbarkeit.py` | nur Log | – |
 
 Die Lagerstätten laufen nach den Böden, weil einige von ihnen vom Boden oder vom Feuchtgebietsanteil abhängen (Laterit-Eisen, Bauxit, Ocker, Raseneisenerz, Torf); die Böden brauchen dagegen nur das Gestein. Gesteine sind die Einträge aus `materialien_und_boeden.md` Abschnitt 5.1, Lagerstätten die aus 5.2 bis 5.6.
 
@@ -575,7 +619,7 @@ Verfahren, aus derselben Quelle wie die Zonen:
 
 1. Verkleinern und Abgleich mit der Meeresmaske wie die Zonen; die Klasse kommt vom selben Pixel wie die Zone.
 2. 5 × 5-Modusfilter auf Land über die Köppen-Klassen.
-3. „Südkette grüner“ setzt die Klassen passend zur neuen Zone: Mittelmeer → Csa, Steppe → BSh, Savanne → Aw (O - Vorschlag).
+3. Südkette, Regenwald Ost und Relief (Regeln 2, 8, 9) setzen Klasse und Zone gemeinsam aus den Monatswerten.
 4. **Angleichen:** Wo Modusfilter, Kleinflächen oder Meeresglättung die Zone geändert haben, passt die Klasse nicht mehr zur Zone; sie wird durch die Klasse des nächsten Pixels ersetzt, die zur Zone gehört. Danach gehört jede Klasse zu ihrer Zone.
 5. Hochgebirge, Riff und Binnengewässer haben keine eigenen Klassen; dort bleibt die Klasse aus dem Bild (im Hochgebirge meist ET, EF oder die Klasse des Umlands).
 
@@ -730,7 +774,7 @@ Die Klimasimulation rechnet die Gezeiten aus drei Himmelskörpern (Mond, Stern, 
 **Ergebnis je Zelle:**
 
 - **Bodenfeuchte** 0–255 = 0,7 × Bodenwasser + 0,3 × Regenindex, Regenindex = 1 − exp(−Regen / 1000 mm). Der Index allein unterschätzt die wechselfeuchten Tropen (Aw im Mittel 0,23 bei 1160 mm Regen).
-- **Angleich an die Köppen-Klasse:** Wo die Regeln aus Abschnitt 5 die Klasse geändert haben (vor allem „Südkette grüner“), passen Bodenwasser und Regen der Klimasimulation nicht mehr. Dort wird die Bodenfeuchte um Median(neue Klasse) − Median(alte Klasse) verschoben, die Mediane über alle unveränderten Zellen, die Verschiebung mit 3 Zellen geglättet. Alte Klasse = Farbe in `02-climate_zones-raw.png`. Betrifft 16.550 Zellen, im Mittel +0,065.
+- **Angleich an die Köppen-Klasse:** Wo die Regeln aus Abschnitt 5 die Klasse geändert haben, passen Bodenwasser und Regen der Klimasimulation nicht mehr. Ausgenommen sind Zellen, deren Klasse zu den angepassten Monatswerten passt (Regeln 2, 8 und 9, T-156): Dort tragen Bodenwasser und Regen die Änderung schon (2026-12-15: noch 11.017 Zellen mit Angleich). Dort wird die Bodenfeuchte um Median(neue Klasse) − Median(alte Klasse) verschoben, die Mediane über alle unveränderten Zellen, die Verschiebung mit 3 Zellen geglättet. Alte Klasse = Farbe in `02-climate_zones-raw.png`. Betrifft 16.550 Zellen, im Mittel +0,065.
 - **Feuchtgebietsanteil** 0–255 = Feuchte × Flachheit × Wassernähe. Feuchte steigt von Bodenfeuchte 0,55 bis 0,85 auf 1, Flachheit fällt bis zu einem Gefälle von 0,4 % auf 0, Wassernähe klingt mit 40 km um ganzjährige Flüsse und 30 km um Binnengewässer ab; Inselzellen in Seen haben Wassernähe 1 (T-122, Abschnitt 7).
 - **Wasserkategorien** der Pflanzen (Bedeutung in `lore/pflanzen.md`) als Anteile:
   - `DRY` unter Bodenfeuchte 0,15, `MOIST` über 0,55, `FRESH` dazwischen, jeweils mit weichem Übergang ± 0,05. `WET` = Feuchtgebietsanteil; die vier ergeben zusammen 255.

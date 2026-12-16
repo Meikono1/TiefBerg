@@ -12,9 +12,10 @@ Quellen:
   data/world/rivers.bin            Hauptflüsse und Trockenflüsse (tools/fluesse.py)
   data/world/flow_direction.bin    Fließrichtung, 10 = Wasser endet (Endsee, Endsenke; tools/fluesse.py)
   data/world/tides.bin             Tidenhub des Meeres (tools/gezeiten.py)
-  lore/Version 11 HM.png           Heightmap 8192 × 4096 (ebenen.HEIGHTMAP; Hangneigung, Senken)
-  lore/world/climate-data/soil_water_index, rainfall_annual   Bodenwasser und Regen (Lauf 2026-10-23)
-  lore/world/all-layers/02-climate_zones-raw.png   Köppen-Klassen vor den Regeln (Angleich der Bodenfeuchte)
+  lore/Version 9 HM.png            Landstand 8192 × 4096 (ebenen.read_surface; Hangneigung, Senken)
+  lore/world/climate-adjusted/soil_water_index, rainfall_annual   Bodenwasser und Regen (tools/klima.py, T-141)
+  lore/world/all-layers/02-climate_zones-raw.png   Köppen-Klassen vor den Regeln (Angleich der Bodenfeuchte; nicht,
+                                                   wo die Klasse zu den angepassten Monatswerten passt)
 Ergebnis:
   data/world/soil_moisture.bin, lore/bodenfeuchte.png, lore/ebenen/bodenfeuchte/  (tools/bodenfeuchte.py)
   data/world/soils.bin             Ebenen-Datei: je Boden ein Anteil (Summe je Landzelle 255) und hauptboden (Position in
@@ -41,6 +42,7 @@ import bodenfeuchte
 import ebenen
 import fluesse
 import klimazonen
+import koeppen_monate
 import seen
 import vulkane
 from gestein import read_names
@@ -169,7 +171,7 @@ def read_rock_share_ids():
 def read_terrain(width, height):
     """Höhe (Mittel) und Hangneigung (mittleres Gefälle der Heightmap-Pixel, m/m) auf dem Zielraster. Gerechnet auf der
     Oberfläche: Meer und Binnengewässer auf Meereshöhe zählen als Wasserspiegel (0 m), der Meeresboden geht nicht ein."""
-    raw = ebenen.surface_m(ebenen.read_heightmap())
+    raw = ebenen.read_surface()
     rows, cols = raw.shape
     pixel_m = ebenen.PLANET_RADIUS_KM * 1000.0 * np.pi / rows
     lat = np.radians(90.0 - (np.arange(rows) + 0.5) * 180.0 / rows)
@@ -319,13 +321,19 @@ def dune_mask(dunes, grids):
 
 def original_codes(final_codes, codes):
     """Köppen-Code je Zelle direkt aus dem Bild der Klimasimulation, vor den Regeln von tools/klimazonen.py.
-    Wo das Bild Meer zeigt, die Meermaske aber Land, gilt die endgültige Klasse."""
+    Wo das Bild Meer zeigt, die Meermaske aber Land, gilt die endgültige Klasse. Wo die endgültige Klasse zu den
+    angepassten Klimazahlen passt (Regeln 2, 8 und 9 setzen sie aus den Monatswerten, T-156), gilt ebenfalls die
+    endgültige Klasse: Bodenwasser und Regen tragen die Änderung dort schon, ein Angleich würde sie doppelt zählen."""
     if not klimazonen.SRC_CLIMATE.is_file():
         raise FileNotFoundError(f"Quelle fehlt: {klimazonen.SRC_CLIMATE}")
     height, width = final_codes.shape
     image = Image.open(klimazonen.SRC_CLIMATE).convert("RGB").resize((width, height), Image.NEAREST)
-    zones, numbers = klimazonen.classify(np.array(image), klimazonen.load_class_numbers())
-    return np.where(np.isin(zones, klimazonen.LAND_ZONES), codes[numbers], final_codes)
+    class_numbers = klimazonen.load_class_numbers()
+    zones, numbers = klimazonen.classify(np.array(image), class_numbers)
+    from_months = codes[koeppen_monate.classes_on_grid(class_numbers, width, height)]
+    keep = ~np.isin(zones, klimazonen.LAND_ZONES) | (from_months == final_codes)
+    log.info("Angleich der Bodenfeuchte: %d Zellen passen schon zu den Klimazahlen", int((keep & (codes[numbers] != final_codes)).sum()))
+    return np.where(keep, final_codes, codes[numbers])
 
 
 def room_keys(rooms, room_ids):

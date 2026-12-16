@@ -8,7 +8,7 @@ Quellen:
   data/world/climate_zones.bin, koeppen.bin, rock_provinces.bin, rocks.bin, soils.bin, soil_moisture.bin,
   rivers.bin, flow_direction.bin
   data/world/volcanoes.yaml        Vulkane für near_volcanoes (tools/vulkane.py, T-124)
-  lore/Version 11 HM.png           Heightmap (ebenen.HEIGHTMAP; Höhe, Gefälle)
+  lore/Version 9 HM.png            Landstand (ebenen.read_surface über boeden; Höhe, Gefälle)
 Ergebnis:
   data/world/deposits.bin          Ebenen-Datei: je Lagerstätte ein Layer 0–255 (255 = ergiebigste Stelle)
   lore/lagerstaetten.png           wichtige Lagerstätten farbig über dem Land

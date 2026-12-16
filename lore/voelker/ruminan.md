@@ -104,4 +104,5 @@ Die VESKRAL sind Jäger und stehen im Konflikt mit den Ruminan (`lore/voelker/ve
 - O - Pansenflora: Wie lange die Aufnahme einer fremden Flora dauert und wie geschwächt ein Ruminan in dieser Zeit ist (Zuzug in fremde Siedlungen, Abschnitt 5).
 - O - Cervinae: Getrennte Verbände ohne Paarbindung betreffen das Familienmodell (Abschnitt 6, T-061).
 - O - Steckbriefe aus Races V3 übernommen, gesammelte Prüfung in T-073.
+- E - Mittelpunkt der Saola seit 2026-12-16 (T-071) bei −100 / 12, am Westufer des Sees, in dem er vorher lag, im Regenwald.
 - E - Wer mit wem Nachkommen haben kann, steht in der Reproduktionstabelle (Abschnitt 5, T-063).

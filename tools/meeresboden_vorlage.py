@@ -3,7 +3,7 @@
 Regeln: lore/welt_konfiguration.md Abschnitt 4 (Meeresboden). Das Bild ist ein Vorschlag zum Besprechen und Nachmalen;
 die Heightmap ändert dieses Werkzeug nicht.
 Quellen (Raster der Weltdaten, 2160 × 1080):
-  Heightmap (ebenen.HEIGHTMAP)       Landhöhe hinter der Küste
+  Landstand (ebenen.read_surface)    Landhöhe hinter der Küste
   data/world/inland_waters.bin           Ozean (Nummer 1), Seen
   data/world/rock_provinces.bin      aktive Ränder (Kollision, Ophiolith, Bögen an einem Graben), Hotspots
   data/world/rivers.bin, flow_direction.bin   Mündungen der Riesenströme bekommen eine Rinne
@@ -214,7 +214,7 @@ def main():
         water = checked_grid(seen.OUT_NAME, seen.MAGIC)
         ocean, land = water == 1, water == 0
         rooms = checked_grid(gesteinsraeume.OUT_RASTER.name, gesteinsraeume.MAGIC)
-        height = ebenen.to_grid(ebenen.surface_m(ebenen.read_heightmap()), GRID_WIDTH, GRID_HEIGHT)
+        height = ebenen.to_grid(ebenen.read_surface(), GRID_WIDTH, GRID_HEIGHT)
         area = ebenen.cell_area_km2(GRID_HEIGHT, GRID_WIDTH)
         coast_km = ebenen.wrapped_distance_km(~ocean)
         shelf_km = shelf_width_km(height, land, rooms, area)

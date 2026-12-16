@@ -2,7 +2,7 @@
 
 Regeln: lore/welt_konfiguration.md Abschnitt 4 (Vulkane), Design-Referenz Abschnitt 4.
 Quellen:
-  lore/Version 11 HM.png           Heightmap (ebenen.HEIGHTMAP): Gipfel und ihre Höhe
+  lore/Version 12 HM.png           Heightmap (ebenen.HEIGHTMAP): Gipfel und ihre Höhe
   data/world/inland_waters.bin         Land und Meer, Inseln und Festland
   data/world/rock_provinces.bin    Küsten- und Inselbögen, Hotspot-Land, Grabenbruch (tools/gesteinsraeume.py)
   lore/platten.yaml                Gräben, aktive Bögen, Plattenbewegung unter den Hotspots (tools/platten.py)

@@ -3,7 +3,7 @@
 Regeln: lore/welt_konfiguration.md Abschnitt 9, Zuordnung der Ketten und Inseln: lore/materialien_und_boeden.md Abschnitt 2.1.
 Quellen:
   data/world/climate_zones.bin      Land, Meer und Binnengewässer (tools/klimazonen.py)
-  lore/Version 11 HM.png         Heightmap (ebenen.HEIGHTMAP), Oberfläche in m (Wasser = 0 m)
+  lore/Version 9 HM.png          Landstand (ebenen.read_surface), Oberfläche in m (Wasser = 0 m)
   lore/gesteinsraeume.yaml       Ketten und Inselgruppen mit ihrem Typ
   lore/platten.yaml              Platten (tools/platten.py): erloschene Vulkanbögen zählen nicht als aktive Kette (T-123)
 Ergebnis:
@@ -90,7 +90,7 @@ COASTAL_PLAIN_NOISE_SIGMA = 15.0  # Strukturgröße der Breitenschwankung, in Ze
 
 def read_height(width, height):
     """Mittlere Oberflächenhöhe je Zelle; Meer und Binnengewässer auf Meereshöhe zählen als 0 m."""
-    return ebenen.to_grid(ebenen.surface_m(ebenen.read_heightmap()), width, height)
+    return ebenen.to_grid(ebenen.read_surface(), width, height)
 
 
 def read_rules():

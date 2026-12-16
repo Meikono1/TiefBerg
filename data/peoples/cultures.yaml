@@ -42,12 +42,12 @@ cultures:
       - { id: bovinea, name_key: PEOPLE_BOVINEA, center: [-88, 24], radius: 10, profiles: [steppe, farmland], bonus: [river] }
       - { id: cervinae, name_key: PEOPLE_CERVINAE, center: [-98, 32], radius: 9, profiles: [forest] }
       - { id: capreolinae, name_key: PEOPLE_CAPREOLINAE, center: [-82, 32], radius: 8, profiles: [forest] }
-      - { id: saola, name_key: PEOPLE_SAOLA, center: [-98, 13], radius: 5, profiles: [jungle, mountains] }
+      - { id: saola, name_key: PEOPLE_SAOLA, center: [-100, 12], radius: 5, profiles: [jungle, mountains] }
   - id: urodak
     name_key: CULTURE_URODAK
     color: [175, 95, 120]
     peoples:
-      - { id: axolotl, name_key: PEOPLE_AXOLOTL, center: [-111, -31], radius: 5, profiles: [forest, jungle], bonus: [river] }
+      - { id: axolotl, name_key: PEOPLE_AXOLOTL, center: [-111.5, -31], radius: 5, profiles: [forest, jungle], bonus: [river] }
       - { id: anuran, name_key: PEOPLE_ANURAN, center: [-105, -30], radius: 7, profiles: [forest, jungle], bonus: [river] }
       - { id: salamander, name_key: PEOPLE_SALAMANDER, center: [-109, -38], radius: 6, profiles: [forest, mountains] }
       - { id: newt, name_key: PEOPLE_NEWT, center: [-103, -47], radius: 6, profiles: [forest, cold], bonus: [river, coast] }
@@ -67,13 +67,13 @@ cultures:
       - { id: serathi, name_key: PEOPLE_SERATHI, center: [42, -6], radius: 8, profiles: [jungle], bonus: [river] }
       - { id: draconicnaga, name_key: PEOPLE_DRACONICNAGA, center: [50, 13], radius: 7, profiles: [jungle, mountains] }
       - { id: lamia, name_key: PEOPLE_LAMIA, center: [44, 6], radius: 8, profiles: [jungle], bonus: [river] }
-      - { id: viper, name_key: PEOPLE_VIPER, center: [48, -8], radius: 8, profiles: [jungle, savanna], bonus: [river] }
+      - { id: viper, name_key: PEOPLE_VIPER, center: [48.5, -8], radius: 8, profiles: [jungle, savanna], bonus: [river] }
   - id: kataru
     name_key: CULTURE_KATARU
     color: [250, 205, 40]
     peoples:
-      - { id: pantherine, name_key: PEOPLE_PANTHERINE, center: [56, -3], radius: 8, profiles: [jungle, savanna] }
-      - { id: serval, name_key: PEOPLE_SERVAL, center: [66, -9], radius: 7, profiles: [savanna], bonus: [river] }
+      - { id: pantherine, name_key: PEOPLE_PANTHERINE, center: [55.5, -3], radius: 8, profiles: [jungle, savanna] }
+      - { id: serval, name_key: PEOPLE_SERVAL, center: [62.5, -13], radius: 7, profiles: [savanna], bonus: [river] }
       - { id: acinonyx, name_key: PEOPLE_ACINONYX, center: [76, -13], radius: 9, profiles: [savanna] }
       - { id: caracal, name_key: PEOPLE_CARACAL, center: [84, -18], radius: 8, profiles: [steppe, desert] }
   - id: hyrax
@@ -109,6 +109,6 @@ cultures:
     name_key: CULTURE_BRUTAHK
     color: [165, 165, 190]
     peoples:
-      - { id: giant, name_key: PEOPLE_GIANT, center: [46, -46], radius: 8, profiles: [cold, mountains] }
-      - { id: goliath, name_key: PEOPLE_GOLIATH, center: [78, -46], radius: 8, profiles: [mountains] }
+      - { id: giant, name_key: PEOPLE_GIANT, center: [72, -46], radius: 8, profiles: [cold, mountains] }
+      - { id: goliath, name_key: PEOPLE_GOLIATH, center: [44, -43], radius: 8, profiles: [mountains] }
       - { id: ursine, name_key: PEOPLE_URSINE, center: [62, -49], radius: 8, profiles: [forest, cold] }

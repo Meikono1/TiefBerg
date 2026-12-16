@@ -1,9 +1,11 @@
 """Köppen-Geiger-Einteilung aus Monatswerten der Klimadaten (T-114).
 
-Regeln: lore/welt_konfiguration.md Abschnitt 5, Regel 8 (Regenwald Ost).
-Quellen (Lauf 2026-10-23, 2048 x 1024):
-  lore/world/climate-data/temperature_month_01..12      Monatsmittel der Temperatur in °C
-  lore/world/climate-data/precipitation_month_01..12    Monatsniederschlag in mm
+Regeln: lore/welt_konfiguration.md Abschnitt 5, Regel 8 (Regenwald Ost) und Regel 9 (Relief, T-141).
+Quellen (2048 x 1024):
+  lore/world/climate-adjusted/temperature_month_01..12  Monatsmittel der Temperatur in °C (tools/klima.py)
+  lore/world/climate-adjusted/precipitation_month_01..12  Monatsniederschlag in mm (tools/klima.py)
+  lore/world/climate-data/…_month_…                    dieselben Werte von Lauf 2026-10-23, nur für den Vergleich
+                                                       vorher/nachher in Regel 9
 Ergebnis: Köppen-Code je Zelle; Grenzwerte nach Köppen-Geiger (C ab über 0 °C im kältesten Monat).
 Bei Sommer- und Wintertrockenheit zugleich gilt Wintertrockenheit (w vor s); so trifft die Einteilung
 die Klassen desselben Laufs (climate_class.png) zu 96 %.
@@ -16,6 +18,7 @@ import logging
 import numpy as np
 from PIL import Image
 
+import ebenen
 import fluesse
 
 log = logging.getLogger("koeppen_monate")
@@ -33,14 +36,14 @@ RAINFOREST_DRIEST_MM = 60.0
 SUMMER_DRY_MM = 40.0
 
 
-def read_months():
+def read_months(directory):
     """Liest Temperatur und Niederschlag aller zwölf Monate auf dem Raster der Klimadaten."""
-    temperature = np.stack([fluesse.read_climate(fluesse.CLIMATE_DATA / f"temperature_month_{m:02d}", GRID_WIDTH, GRID_HEIGHT)
+    temperature = np.stack([fluesse.read_climate(directory / f"temperature_month_{m:02d}", GRID_WIDTH, GRID_HEIGHT)
                             for m in MONTHS]).astype(np.float64)
-    precipitation = np.stack([fluesse.read_climate(fluesse.CLIMATE_DATA / f"precipitation_month_{m:02d}", GRID_WIDTH, GRID_HEIGHT)
+    precipitation = np.stack([fluesse.read_climate(directory / f"precipitation_month_{m:02d}", GRID_WIDTH, GRID_HEIGHT)
                               for m in MONTHS]).astype(np.float64)
-    log.info("Monatswerte gelesen: Temperatur %.1f bis %.1f °C, Monatsniederschlag bis %.0f mm",
-             temperature.min(), temperature.max(), precipitation.max())
+    log.info("Monatswerte gelesen aus %s: Temperatur %.1f bis %.1f °C, Monatsniederschlag bis %.0f mm",
+             directory.name, temperature.min(), temperature.max(), precipitation.max())
     return temperature, precipitation
 
 
@@ -96,15 +99,28 @@ def classify(temperature, precipitation):
     return codes
 
 
-def classes_on_grid(numbers, width, height):
-    """Köppen-Nummern (wie climate_classes.json) aus den Monatswerten, per nächstem Nachbarn aufs Zielraster gebracht."""
-    codes = classify(*read_months())
+def to_numbers(codes, numbers, width, height):
+    """Köppen-Codes → Nummern (wie climate_classes.json), per nächstem Nachbarn aufs Zielraster gebracht."""
     unknown = sorted(set(np.unique(codes).tolist()) - set(numbers))
     if unknown:
         raise ValueError(f"Köppen-Codes ohne Nummer: {unknown}")
     values = np.zeros(codes.shape, np.uint8)
     for code in np.unique(codes):
         values[codes == code] = numbers[code]
-    result = np.array(Image.fromarray(values).resize((width, height), Image.NEAREST))
+    return np.array(Image.fromarray(values).resize((width, height), Image.NEAREST))
+
+
+def classes_on_grid(numbers, width, height):
+    """Köppen-Nummern aus den angepassten Monatswerten (tools/klima.py) auf dem Zielraster."""
+    codes = classify(*read_months(ebenen.CLIMATE_DIR))
     log.info("Köppen aus Monatswerten: %d Klassen, Raster %d x %d", len(np.unique(codes)), width, height)
-    return result
+    return to_numbers(codes, numbers, width, height)
+
+
+def relief_changes(numbers, width, height):
+    """Regel 9: Köppen-Nummern vor (Lauf 2026-10-23) und nach der Anpassung ans Relief, beide aus Monatswerten.
+    Ergebnis (vorher, nachher) auf dem Zielraster; wo sie sich unterscheiden, hat das neue Relief die Klasse geändert."""
+    before = classify(*read_months(ebenen.CLIMATE_SOURCE_DIR))
+    after = classify(*read_months(ebenen.CLIMATE_DIR))
+    log.info("Regel 9: Klasse aus Monatswerten geändert in %d von %d Zellen", int((before != after).sum()), before.size)
+    return to_numbers(before, numbers, width, height), to_numbers(after, numbers, width, height)

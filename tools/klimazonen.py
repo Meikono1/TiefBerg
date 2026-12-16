@@ -3,11 +3,12 @@
 Regeln und Zonen-IDs: lore/welt_konfiguration.md, Abschnitt 5; Köppen-Raster: Abschnitt 8.
 Quellen (alle aus demselben Lauf des World Climate Lab bzw. dessen Eingaben):
   lore/world/all-layers/02-climate_zones-raw.png  Köppen-Klassen als Legendenfarben, 8192 x 4096 (Lauf 2026-10-10)
-  lore/Version 11 HM.png         Heightmap, 16 Bit, 8192 x 4096 (ebenen.HEIGHTMAP), nur für Regel 3 (Hochgebirge)
+  lore/Version 9 HM.png          Landstand, 8192 x 4096 (ebenen.read_surface), nur für Regel 3 (Hochgebirge)
   data/world/inland_waters.bin   Land, Ozean und Binnengewässer (tools/fluesse.py, T-111); die Küste kommt aus der Heightmap;
                                  Seezellen, die in voller Auflösung überwiegend Land sind, werden Land (landmaske.mostly_land, T-122)
   lore/world/climate-data/climate_classes.json   Nummern der Köppen- und Meeresklassen (gleich in allen Läufen)
-  lore/world/climate-data/*_month_*   Monatswerte (Lauf 2026-10-23), nur für Regel 8 (tools/koeppen_monate.py)
+  lore/world/climate-adjusted/*_month_*   Monatswerte, ans Relief angepasst (tools/klima.py), für Regel 8 und 9
+  lore/world/climate-data/*_month_*       Monatswerte von Lauf 2026-10-23, nur für den Vergleich in Regel 9 (T-141)
 Ergebnis:
   data/world/climate_zones.bin   Kopf + ein Byte Zonen-ID je Pixel (Format siehe write_raster)
   data/world/climate_zones.yaml  Zonentabelle (ID, Namensschlüssel, Farbe)
@@ -30,6 +31,7 @@ from PIL import Image
 from scipy import ndimage
 
 import ebenen
+import klima_suedkette
 import koeppen_monate
 import landmaske
 import seen
@@ -96,18 +98,12 @@ ZONES = [
 
 LAND_ZONES = list(range(1, 13))
 SEA_ORDER = [20, 22, 23, 24]  # Ordinalwerte für die Glättung: warm → kalt
-SOUTH_CHAIN_SEED = (4.0, 22.0)
-SOUTH_CHAIN_MAX_LAT = 29.0
-# Köppen-Klasse je neuer Zone der Südkette (welt_konfiguration.md Abschnitt 8, Vorschlag)
-SOUTH_CHAIN_KOEPPEN = {6: "Csa", 5: "BSh", 2: "Aw"}
-# Grenzen der Südkette (29°, 24,5°, 17,5°) nicht als gerade Breitenlinie, sondern um geglättetes Rauschen verschoben,
-# höchstens ± SOUTH_CHAIN_JITTER_DEG (O - Vorschlag). Je Grenze ein eigenes Feld, fester Startwert.
-SOUTH_CHAIN_BANDS = (24.5, 17.5)
-SOUTH_CHAIN_JITTER_DEG = 1.5
-SOUTH_CHAIN_JITTER_SIGMA = 12.0  # Strukturgröße in px
-SOUTH_CHAIN_NOISE_SEED = 1
-# Regel 8 (Regenwald Ost): Gebiet, in dem die Klassen aus den Monatswerten kommen; Grenzen wie bei der Südkette
-# um geglättetes Rauschen verschoben (O - Vorschlag), eigener Startwert
+# Grenzen von Gebieten nicht als gerade Linie, sondern um geglättetes Rauschen verschoben, höchstens ± EDGE_JITTER_DEG
+# (O - Vorschlag). Je Grenze ein eigenes Feld, fester Startwert.
+EDGE_JITTER_DEG = 1.5
+EDGE_JITTER_SIGMA = 12.0  # Strukturgröße in px
+# Regel 8 (Regenwald Ost): Gebiet, in dem die Klassen aus den Monatswerten kommen; Grenzen um geglättetes Rauschen
+# verschoben (O - Vorschlag), eigener Startwert
 RAINFOREST_EAST = (20.0, 95.0, -18.0, 12.0)  # Länge von, bis; Breite von, bis
 RAINFOREST_EAST_NOISE_SEED = 2
 ICE_SHEET = (-52.0, -15.0, 58.0, 86.0)  # Länge von, bis; Breite von, bis
@@ -149,7 +145,7 @@ def load_sources():
     if not SRC_CLIMATE.is_file():
         raise FileNotFoundError(f"Quelle fehlt: {SRC_CLIMATE}")
     climate = Image.open(SRC_CLIMATE).convert("RGB").resize((WIDTH, HEIGHT), Image.NEAREST)
-    height = ebenen.to_grid(ebenen.surface_m(ebenen.read_heightmap()), WIDTH, HEIGHT)
+    height = ebenen.to_grid(ebenen.read_surface(), WIDTH, HEIGHT)
     ocean, lakes = seen.read_water(WIDTH, HEIGHT)
     lakes &= ~landmaske.mostly_land(lakes)
     land = ~ocean & ~lakes
@@ -221,51 +217,44 @@ def mode_filter_land(values, land, classes, name):
     return np.where(land, best, values).astype(np.uint8)
 
 
-def south_chain(zones, koeppen, land, numbers):
-    """Regel 2: Südkette grüner, nur B-Klimate (Zonen 3 und 4) nach Breite umfärben; die Köppen-Klasse folgt der neuen Zone."""
-    labels, _ = label_wrapped(land)
-    seed_x, seed_y = to_pixel(*SOUTH_CHAIN_SEED)
-    seed_label = labels[seed_y, seed_x]
-    if seed_label == 0:
-        raise ValueError(f"Startpunkt der Südkette {SOUTH_CHAIN_SEED} liegt nicht an Land")
-    lat = np.broadcast_to(lat_of_rows(HEIGHT)[:, None], zones.shape)
-    edge_outer, edge_mid, edge_inner = jittered_edges(zones.shape, 3, SOUTH_CHAIN_NOISE_SEED)
-    area = (labels == seed_label) & (lat < SOUTH_CHAIN_MAX_LAT + edge_outer) & np.isin(zones, [3, 4])
-    greener = np.where(lat > SOUTH_CHAIN_BANDS[0] + edge_mid, 6,
-                       np.where(lat >= SOUTH_CHAIN_BANDS[1] + edge_inner, 5, 2)).astype(np.uint8)
-    greener_class = np.zeros(256, np.uint8)
-    for zone_id, code in SOUTH_CHAIN_KOEPPEN.items():
-        greener_class[zone_id] = numbers[code]
-    log.info("Regel 2 (Südkette): %d Pixel umgefärbt", area.sum())
-    zones = np.where(area, greener, zones).astype(np.uint8)
-    koeppen = np.where(area, greener_class[greener], koeppen).astype(np.uint8)
-    return zones, koeppen
-
-
-def rainforest_east(zones, koeppen, land, numbers):
-    """Regel 8: Regenwald Ost. Im Gebiet kommen Köppen-Klasse und Zone aus den Monatswerten statt aus dem Zonenbild."""
-    lon_from, lon_to, lat_from, lat_to = RAINFOREST_EAST
-    lon = np.broadcast_to(lon_of_cols(WIDTH)[None, :], zones.shape)
-    lat = np.broadcast_to(lat_of_rows(HEIGHT)[:, None], zones.shape)
-    west, east, south, north = jittered_edges(zones.shape, 4, RAINFOREST_EAST_NOISE_SEED)
-    area = land & (lon >= lon_from + west) & (lon <= lon_to + east) & (lat >= lat_from + south) & (lat <= lat_to + north)
-    classes = koeppen_monate.classes_on_grid(numbers, WIDTH, HEIGHT)
+def from_months(zones, koeppen, area, classes, numbers, name):
+    """Im Gebiet kommen Köppen-Klasse und Zone aus den angepassten Monatswerten statt aus dem Zonenbild."""
     new_zones = zone_of_class(numbers)[classes]
     if not np.isin(new_zones[area], LAND_ZONES).all():
-        raise ValueError("Regel 8: Monatswerte ergeben im Gebiet eine Klasse ohne Landzone")
-    log.info("Regel 8 (Regenwald Ost): %d Pixel im Gebiet, Klasse geändert %d, Zone geändert %d",
-             area.sum(), (area & (classes != koeppen)).sum(), (area & (new_zones != zones)).sum())
+        raise ValueError(f"{name}: Monatswerte ergeben im Gebiet eine Klasse ohne Landzone")
+    log.info("%s: %d Pixel im Gebiet, Klasse geändert %d, Zone geändert %d",
+             name, area.sum(), (area & (classes != koeppen)).sum(), (area & (new_zones != zones)).sum())
     return np.where(area, new_zones, zones).astype(np.uint8), np.where(area, classes, koeppen).astype(np.uint8)
 
 
+def rainforest_east_area(land):
+    """Regel 8: Gebiet Regenwald Ost mit verschobenen Grenzen."""
+    lon_from, lon_to, lat_from, lat_to = RAINFOREST_EAST
+    lon = np.broadcast_to(lon_of_cols(WIDTH)[None, :], land.shape)
+    lat = np.broadcast_to(lat_of_rows(HEIGHT)[:, None], land.shape)
+    west, east, south, north = jittered_edges(land.shape, 4, RAINFOREST_EAST_NOISE_SEED)
+    return land & (lon >= lon_from + west) & (lon <= lon_to + east) & (lat >= lat_from + south) & (lat <= lat_to + north)
+
+
+def relief(zones, koeppen, land, numbers):
+    """Regel 9 (T-141): Wo das neue Relief die Köppen-Klasse aus den Monatswerten ändert, übernimmt das Zonenbild die
+    neue Klasse, die Zone folgt ihr. Überall sonst bleibt das gestaltete Klima aus dem Bild."""
+    before, after = koeppen_monate.relief_changes(numbers, WIDTH, HEIGHT)
+    new_zones = zone_of_class(numbers)[after]
+    area = land & (before != after) & np.isin(new_zones, LAND_ZONES)
+    log.info("Regel 9 (Relief): Klasse geändert in %d Landpixeln, Zone geändert in %d",
+             area.sum(), (area & (new_zones != zones)).sum())
+    return np.where(area, new_zones, zones).astype(np.uint8), np.where(area, after, koeppen).astype(np.uint8)
+
+
 def jittered_edges(shape, count, seed):
-    """Verschiebung von Grenzen in Grad, je Grenze ein Feld: geglättetes Rauschen, auf ± SOUTH_CHAIN_JITTER_DEG begrenzt."""
+    """Verschiebung von Grenzen in Grad, je Grenze ein Feld: geglättetes Rauschen, auf ± EDGE_JITTER_DEG begrenzt."""
     rng = np.random.default_rng(seed)
     edges = []
     for _ in range(count):
-        noise = ndimage.gaussian_filter(rng.standard_normal(shape), SOUTH_CHAIN_JITTER_SIGMA, mode=("nearest", "wrap"))
+        noise = ndimage.gaussian_filter(rng.standard_normal(shape), EDGE_JITTER_SIGMA, mode=("nearest", "wrap"))
         noise /= max(noise.std(), 1e-9)
-        edges.append(np.clip(noise / 2.0, -1.0, 1.0) * SOUTH_CHAIN_JITTER_DEG)
+        edges.append(np.clip(noise / 2.0, -1.0, 1.0) * EDGE_JITTER_DEG)
     return edges
 
 
@@ -287,6 +276,14 @@ def reconcile_koeppen(koeppen, zones, numbers):
         result[wrong] = fill_from_nearest(koeppen, valid)[wrong]
         log.info("Köppen an Zone %d angeglichen: %d Pixel", zone_id, wrong.sum())
     return result
+
+
+def ice_sheet_rule(zones, koeppen, land, ice_sheet, numbers):
+    """Regel 10 (T-159): Land im Eisschild wird Eis (Zone 12, EF), wie Gesteinsraum und Boden dort. Das Zonenbild zeigt
+    dort Taiga und Tundra, und auch die Monatswerte sind zu warm, weil der Klimalauf die Eiskuppel nicht kannte."""
+    area = land & ice_sheet
+    log.info("Regel 10 (Eisschild): %d Landpixel, Zone geändert in %d", area.sum(), (area & (zones != 12)).sum())
+    return np.where(area, 12, zones).astype(np.uint8), np.where(area, numbers["EF"], koeppen).astype(np.uint8)
 
 
 def high_mountains(zones, land, height, ice_sheet):
@@ -357,11 +354,15 @@ def build(numbers):
     climate, height, land, lakes = load_sources()
     ice_sheet = ice_sheet_mask()
     zones, koeppen = align_to_mask(*classify(climate, numbers), land)
-    zones, koeppen = rainforest_east(zones, koeppen, land, numbers)
+    zones, koeppen = relief(zones, koeppen, land, numbers)
+    classes = koeppen_monate.classes_on_grid(numbers, WIDTH, HEIGHT)
+    zones, koeppen = from_months(zones, koeppen, rainforest_east_area(land), classes, numbers, "Regel 8 (Regenwald Ost)")
+    south_chain = land & klima_suedkette.island(~land & ~lakes)
+    zones, koeppen = from_months(zones, koeppen, south_chain, classes, numbers, "Regel 2 (Südkette)")
     zones = mode_filter_land(zones, land, LAND_ZONES, "Zonen")
     land_classes = sorted({numbers[code] for zone_id, _, codes, _ in ZONES if zone_id in LAND_ZONES for code in codes})
     koeppen = mode_filter_land(koeppen, land, land_classes, "Köppen")
-    zones, koeppen = south_chain(zones, koeppen, land, numbers)
+    zones, koeppen = ice_sheet_rule(zones, koeppen, land, ice_sheet, numbers)
     zones = high_mountains(zones, land, height, ice_sheet)
     zones = dissolve_small_areas(zones, land, ice_sheet)
     zones = smooth_sea(zones, land)

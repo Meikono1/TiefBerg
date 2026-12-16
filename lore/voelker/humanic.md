@@ -133,5 +133,5 @@ Die Expedition in die östlichen Lande (Design-Referenz Abschnitt 11) beginnt mi
 - O - Human: Races V3 nennt den Kehlkopf „Grundlage für Schrift und Aufzeichnung“; auch die Veskral zeichnen auf. Übernommen nur als größtes Lautrepertoire. Bestätigen.
 - O - Gnome: Der Satz „auch gegenüber Gnomen-untypischen Gegnern wie einem Halfling“ (Races V3) ist gekürzt auf „in jedem körperlichen Kampf unterlegen“.
 - O - Elf: „schlechte Kälteproduktion“ (Races V3) übernommen als schlechte Wärmeerzeugung.
-- O - Mittelpunkt der Gnome liegt im Wasser (T-071).
+- E - Mittelpunkt der Gnome seit 2026-12-07 (T-071) bei −101,4 / 40,4, an Land bei den Menschen.
 - E - Wer mit wem Nachkommen haben kann, steht in der Reproduktionstabelle (Abschnitt 5, T-063).

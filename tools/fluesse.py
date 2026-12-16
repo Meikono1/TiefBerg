@@ -1,9 +1,9 @@
 """Berechnet die Flussebene: Hauptflüsse und Seen aus Höhe und Niederschlag (T-069, T-111).
 
 Regeln: lore/welt_konfiguration.md, Abschnitt 7. Quellen (Abschnitt 6):
-  lore/Version 11 HM.png                                       Heightmap (ebenen.HEIGHTMAP): Höhe, Küste, Senken
-  lore/world/climate-data/precipitation_annual                 Niederschlag mm/Jahr (Lauf 2026-10-23)
-  lore/world/climate-data/temperature_annual_mean              Temperatur °C (für die Verdunstung)
+  lore/Version 9 HM.png                                        Landstand (ebenen.read_surface): Höhe, Küste, Senken
+  lore/world/climate-adjusted/precipitation_annual             Niederschlag mm/Jahr (tools/klima.py, T-141)
+  lore/world/climate-adjusted/temperature_annual_mean          Temperatur °C (für die Verdunstung)
   lore/flussvorgaben.yaml                                      von Hand vorgegebene Flussläufe
 Vergleich (nur Vorschau): lore/world/all-layers/06-rivers-raw.png (Lauf 2026-10-10)
 Ergebnis:
@@ -38,7 +38,7 @@ import seen
 log = logging.getLogger("fluesse")
 
 ROOT = Path(__file__).resolve().parent.parent
-CLIMATE_DATA = ROOT / "lore" / "world" / "climate-data"
+CLIMATE_DATA = ebenen.CLIMATE_DIR
 SRC_PRECIPITATION = CLIMATE_DATA / "precipitation_annual"
 SRC_TEMPERATURE = CLIMATE_DATA / "temperature_annual_mean"
 SRC_COURSES = ROOT / "lore" / "flussvorgaben.yaml"
@@ -460,7 +460,7 @@ def main():
     sys.stderr.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(funcName)s: %(message)s")
     try:
-        rivers, directions, lakes, ocean, area_km2 = build(ebenen.read_heightmap())
+        rivers, directions, lakes, ocean, area_km2 = build(ebenen.read_surface())
         counts = np.bincount(rivers.ravel(), minlength=DRY_CLASS[0] + 1)
         ids = [class_id for class_id, *_ in CLASSES] + [DRY_CLASS[0]]
         log.info("Zellen je Klasse: %s", {class_id: int(counts[class_id]) for class_id in ids})

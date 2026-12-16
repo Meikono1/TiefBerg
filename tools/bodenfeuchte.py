@@ -54,9 +54,10 @@ TIDAL_FULL_CM = 150.0
 TIDAL_FLAT_SLOPE = 0.002     # wie die flache Küste der Böden (boeden.py COAST_FLAT_SLOPE)
 TIDAL_MOUTH_KM = 30.0
 ARID_KOEPPEN = {"BWh", "BWk", "BSh", "BSk"}
-# Wo eine Regel der Klimazonen die Köppen-Klasse geändert hat (vor allem „Südkette grüner“), passen Bodenwasser und
-# Regen der Klimasimulation nicht mehr zur Klasse. Dort wird die Bodenfeuchte um den Unterschied der typischen Werte
-# (Median über die unveränderten Zellen) verschoben und weich auslaufen gelassen (O - Vorschlag).
+# Wo eine Regel der Klimazonen die Köppen-Klasse geändert hat und die Klasse nicht zu den angepassten
+# Monatswerten passt (boeden.original_codes), passen Bodenwasser und Regen nicht zur Klasse. Dort wird die
+# Bodenfeuchte um den Unterschied der typischen Werte (Median über die unveränderten Zellen) verschoben und weich
+# auslaufen gelassen (O - Vorschlag).
 CLASS_SHIFT_SIGMA = 3.0       # Glättung der Verschiebung, in Zellen
 
 MOISTURE_CATEGORIES = ["DRY", "FRESH", "MOIST", "WET"]

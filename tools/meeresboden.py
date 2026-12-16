@@ -1,4 +1,4 @@
-"""Meeresboden aus Schelf, Platten und Flussrinnen (T-121, T-123): Version 9 → Version 11, Land und Seen bleiben gleich.
+"""Meeresboden aus Schelf, Platten und Flussrinnen (T-121, T-123): Version 9 → Version 12, Land und Seen bleiben gleich.
 
 Regeln: lore/welt_konfiguration.md Abschnitt 4 (Meeresboden, Platten).
 Quellen:
@@ -8,7 +8,7 @@ Quellen:
   Schelfbreite und Rinnen            wie tools/meeresboden_vorlage.py (Hinterland, Gesteinsräume, Riesenströme)
   Tiefseeberge                       tools/meeresboden_berge.py (Hotspot-Spuren, vereinzelte Vulkanberge)
 Ergebnis:
-  lore/Version 11 HM.png             Heightmap 16 Bit, 8192 × 4096, Skala ebenen.SCALE_V10 (Meeresspiegel 0,5)
+  lore/Version 12 HM.png             Heightmap 16 Bit, 8192 × 4096, Skala ebenen.SCALE_V10 (Meeresspiegel 0,5)
   lore/meeresboden.png               Meerestiefe (Viertelauflösung) mit Legende
 
 Aufbau des Bodens (Annahmen, O - Vorschlag): Schelf von COAST_DEPTH_M bis SHELF_BREAK_M über die Schelfbreite der
@@ -41,7 +41,7 @@ import seen
 log = logging.getLogger("meeresboden")
 
 SRC_HEIGHT = ebenen.ROOT / "lore" / "Version 9 HM.png"
-OUT_HEIGHT = ebenen.ROOT / "lore" / "Version 11 HM.png"
+OUT_HEIGHT = ebenen.ROOT / "lore" / "Version 12 HM.png"
 OUT_IMAGE = ebenen.ROOT / "lore" / "meeresboden.png"
 WIDTH, HEIGHT = ebenen.HEIGHTMAP_SIZE
 WORK = 2                          # Boden auf halber Auflösung rechnen (rund 10 km je Pixel), dann hochskalieren
@@ -358,7 +358,7 @@ def write_image(meters, ocean):
     colors = np.where(sea[..., None], vorlage.ramp(-small, DEPTH_LEGEND), np.array(LAND_COLOR, np.float32))
     colors = np.where((~sea & (small <= 0.0))[..., None], np.array((70, 110, 150), np.float32), colors)
     entries = [(color, f"{depth} m") for depth, color in DEPTH_LEGEND]
-    ebenen.with_legend(colors, "Meerestiefe (Version 11)", entries).save(OUT_IMAGE)
+    ebenen.with_legend(colors, f"Meerestiefe ({OUT_HEIGHT.stem.removesuffix(' HM')})", entries).save(OUT_IMAGE)
     log.info("Bild geschrieben: %s", OUT_IMAGE)
 
 

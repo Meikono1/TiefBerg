@@ -20,9 +20,15 @@ Alles Weitere baut auf Höhe, Küste und Klima auf. Schönheitsarbeit an der Kar
 
 - [x] **T-113** Relief abgeschlossen 2026-12-07, ohne gemalte Durchgänge.
 - [x] **T-110** geschlossen 2026-12-07 ohne Lauf: Der Simulator läuft nicht stabil, das alte Klima ist endgültig.
-- [ ] **T-141** Klima mit eigenen Regeln ans neue Relief anpassen (Regenschatten, Höhe, Seen): der größte Hebel für eine lebendigere Karte.
-- [ ] **T-140** Werkzeugkette in einem Lauf, damit nach T-141 alle Ebenen sauber neu entstehen.
-- [ ] **T-071** (Entwickler) Völker, deren Mittelpunkt im Wasser liegt: die drei im Meer am 2026-12-07 neu gesetzt; offen sind die vier in Seen und die Harpyie, nach T-141 und T-140.
+- [x] **T-141** Klima ans neue Relief angepasst 2026-12-15 (Höhe, Regenschatten, Seen, Kessellagen); Sichtung durch den Entwickler nach T-140 (T-155).
+- [x] **T-156** Südkette 2026-12-15: Regen aus Passat, Monsun und Winterregen statt gemalter Streifen, weniger Wüste.
+- [x] **T-155** Klima gesichtet 2026-12-16: passt bis auf die Täler der Ost-West-Kette (T-158) und den zu milden Süden der Brutahk (T-157).
+- [x] **T-158** Ost-West-Kette beruhigt 2026-12-16: Regel 2 nach Querlage zum Wind gewichtet, Regel 4 geglättet; nur `klima.py` neu, der Rest mit T-140.
+- [x] **T-157** Südkamm als Hochgebirge 2026-12-16: Version 12, Weltkette gelaufen, Riesen an die Flanke des mittleren Massivs (72 / −46, −12,4 °C).
+- [x] **T-140** Weltkette 2026-12-16: `tools/welt.py` erzeugt alle Ebenen in einem Lauf (rund 10 min), Kreislauf am Meeresboden über den Landstand aufgelöst.
+- [x] **T-159** Eisschild 2026-12-16: Die Eisinsel ist in den Klimazonen jetzt Eis wie in Gestein und Boden (vorher Taiga und Tundra aus dem alten Zonenbild).
+- [ ] **T-161** Projekt aufräumen nach dem ersten vollen Lauf: alte Stände von Heightmap, Bildern und Daten entfernen.
+- [x] **T-071** Mittelpunkte 2026-12-16: die vier Völker in Seen ans Ufer, Serval ins Feuchtgrasland; alle 52 Völker haben ein Heimatgebiet. Gebirgsvölker → T-162.
 
 ### 2. Ressourcen vollständig
 
@@ -44,6 +50,7 @@ Die größte Lücke sind die Tiere: ohne sie kein Leder, Fell, Wolle, Fisch, Hon
 
 - [ ] **T-129** Schwerpunkt je Rasse, zusammen mit **T-137** Zielwert Zinn.
 - [ ] **T-115** Meerestiefe als Wert des Spielfelds für die Wasservölker.
+- [ ] **T-162** Gebirgsvölker nach Höhe statt nur nach Klimazone (Harpyie, Zwerge, Greifen), dazu das Profil der Serval.
 
 ### 4. Fürs Auge
 

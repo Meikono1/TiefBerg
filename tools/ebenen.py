@@ -20,10 +20,20 @@ log = logging.getLogger("ebenen")
 ROOT = Path(__file__).resolve().parent.parent
 WORLD_DIR = ROOT / "data" / "world"
 LAYER_IMAGE_DIR = ROOT / "lore" / "ebenen"
+# Klimazahlen (welt_konfiguration.md Abschnitt 6): Lauf 2026-10-23 als Quelle, angepasst ans heutige Relief von
+# tools/klima.py (T-141). Alle Werkzeuge lesen die angepassten Zahlen; die Quelle braucht nur tools/klima.py und der
+# Vergleich der Köppen-Klassen vorher/nachher (tools/koeppen_monate.py).
+CLIMATE_SOURCE_DIR = ROOT / "lore" / "world" / "climate-data"
+CLIMATE_DIR = ROOT / "lore" / "world" / "climate-adjusted"
 
 # Heightmap (welt_konfiguration.md Abschnitt 4): 16 Bit, linear, Gipfel 8849 m über dem Meer bei Grauwert 1,0; dieselbe
 # Skala gilt unter dem Meer. Einzige Quelle für Höhe, Küste und Meerestiefe (T-111).
-HEIGHTMAP = ROOT / "lore" / "Version 11 HM.png"
+HEIGHTMAP = ROOT / "lore" / "Version 12 HM.png"
+# Landstand (T-140): Ergebnis von tools/relief_seen.py, Land und Binnengewässer endgültig, der Meeresboden noch nicht.
+# tools/meeresboden.py baut daraus HEIGHTMAP und braucht dafür Flüsse und Gesteinsräume, die aus dem Land entstehen.
+# Wer nur die Oberfläche braucht (Höhe an Land, Wasser = 0 m), liest deshalb read_surface(); nur wer Meerestiefe braucht,
+# liest read_heightmap() und läuft nach tools/meeresboden.py (Reihenfolge in tools/welt.py).
+LAND_HEIGHTMAP = ROOT / "lore" / "Version 9 HM.png"
 HEIGHTMAP_SIZE = (8192, 4096)
 PEAK_M = 8849.0
 
@@ -41,7 +51,7 @@ class Scale:
 
 
 SCALE_TO_V9 = Scale(0.3)      # Version 6 bis 9: bis 3792 m Tiefe
-SCALE_V10 = Scale(0.5)        # ab Version 10 (T-121, auch Version 11): bis 8849 m Tiefe
+SCALE_V10 = Scale(0.5)        # ab Version 10 (T-121, auch Version 11 und 12): bis 8849 m Tiefe
 SCALE = SCALE_V10             # Skala von HEIGHTMAP
 # Raster der Weltdaten (Klimazonen, Flüsse, Natur-Ebenen), Abschnitt 8
 GRID_SIZE = (2160, 1080)
@@ -91,7 +101,7 @@ def label_wrapped(mask):
 def read_heightmap(path=HEIGHTMAP, scale=SCALE):
     """Heightmap in voller Auflösung als Meter über dem Meeresspiegel; Meer und Binnengewässer auf Meereshöhe sind
     negativ (Tiefe), Land ist positiv. Angehobene Seen (z. B. Quellsee des Wüstenstroms) liegen als Seeboden über 0.
-    path, scale: nur die Erzeuger der Heightmap lesen eine frühere Fassung, alle anderen Werkzeuge HEIGHTMAP."""
+    path, scale: nur die Erzeuger der Heightmap und read_surface lesen eine frühere Fassung, alle anderen HEIGHTMAP."""
     if not path.is_file():
         raise FileNotFoundError(f"Quelle fehlt: {path}")
     raw = np.array(Image.open(path))
@@ -102,6 +112,12 @@ def read_heightmap(path=HEIGHTMAP, scale=SCALE):
     log.info("Heightmap %s (%s): höchster Punkt %.0f m, tiefster %.0f m, Land %.1f %% der Pixel", path.name, scale,
              meters.max(), meters.min(), float((meters > 0).mean() * 100.0))
     return meters
+
+
+def read_surface():
+    """Oberfläche aus dem Landstand (LAND_HEIGHTMAP) in voller Auflösung: Land in m über dem Meeresspiegel, Meer und
+    Binnengewässer auf Meereshöhe 0 m. Gleich der Oberfläche von HEIGHTMAP; tools/meeresboden.py prüft das."""
+    return surface_m(read_heightmap(LAND_HEIGHTMAP, SCALE_TO_V9))
 
 
 def meters_to_raw(meters, scale=SCALE):

@@ -5,7 +5,10 @@ Quellen:
   lore/relief_absicht.png          Absichtskarte 4096 × 2048 in den Klassenfarben (tools/relief_vorlage.py, CLASSES),
                                    dazu Sonderfarben: Wahrzeichen-Berg (Lila), Durchgang (Schwarz)
   lore/Version 6 HM.png            Heightmap mit Meeresboden (tools/hoehenmodell_meer.py): Land, Meer, alte Gipfelhöhen
-  data/world/koeppen.bin           Köppen-Klassen; Eisklima (EF) wird zu Eisschild
+  lore/world/all-layers/02-climate_zones-raw.png
+                                   gestaltetes Zonenbild (klimazonen.SRC_CLIMATE); Eisklima (EF) wird zu Eisschild.
+                                   Bewusst nicht data/world/koeppen.bin: Die entsteht aus dem Klima auf dieser Heightmap
+                                   (klima.py → klimazonen.py), das Relief hinge sonst vom Lauf davor ab (T-157)
 Ergebnis:
   lore/flussvorgaben.yaml          vorgegebene Flussläufe; ihre Quellseen werden angehoben, ihr Lauf eingeschnitten
   lore/Version 8 HM.png            Heightmap 16 Bit, 8192 × 4096, Meeresspiegel 0,3, Gipfel 8849 m = 1,0. Meer und Küste
@@ -26,6 +29,7 @@ from scipy import ndimage
 
 import ebenen
 import hoehenmodell_meer as meer
+import klimazonen
 import relief_fluesse as rf
 import relief_werkzeuge as rw
 from relief_vorlage import CLASSES, CLASS_ID
@@ -45,7 +49,7 @@ SEED_ID = "relief"
 LANDMARK_COLOR = (163, 73, 164)               # Lila: Wahrzeichen-Berg, Fleck in Größe des Bergfußes
 PASS_COLOR = (0, 0, 0)                        # Schwarz: Durchgang, Strich quer durch eine Kette
 COLOR_WARN_DISTANCE = 60.0                    # Farbabstand, ab dem ein Pixel als unklar gemeldet wird
-KOEPPEN_ICE_ID = 31                           # EF (data/world/koeppen.yaml)
+ICE_CLIMATE_COLOR = next(color for color, name in klimazonen.LEGEND.items() if name == "EF")
 
 # Annahmen (O - Vorschlag, Abschnitt 4 Relief aus der Absichtskarte): Formen je Klasse
 BASE_M = {"TIEFLAND": 90.0, "HUEGELLAND": 380.0, "BECKEN": 300.0, "TAFELLAND": 500.0, "ALTGEBIRGE": 650.0,
@@ -152,11 +156,13 @@ def read_intent(land):
 
 
 def apply_ice_climate(classes, land):
-    koeppen = np.array(Image.fromarray(ebenen.read_raster("koeppen.bin", b"TBKP")).resize((WIDTH, HEIGHT),
-                                                                                         Image.NEAREST))
+    if not klimazonen.SRC_CLIMATE.is_file():
+        raise FileNotFoundError(f"Quelle fehlt: {klimazonen.SRC_CLIMATE}")
+    zones = np.array(Image.open(klimazonen.SRC_CLIMATE).convert("RGB").resize((WIDTH, HEIGHT), Image.NEAREST))
+    ice_climate = np.all(zones == np.array(ICE_CLIMATE_COLOR, np.uint8), axis=-1)
     # Eisklima im Gebirge stammt von den alten Gipfelhöhen (Gletscher, keine Eiskuppel) und zählt dort nicht.
     mountains = np.isin(classes, [CLASS_ID["HOCHGEBIRGE"], CLASS_ID["ALTGEBIRGE"]])
-    ice = land & (koeppen == KOEPPEN_ICE_ID) & ~mountains
+    ice = land & ice_climate & ~mountains
     log.info("Eisklima: %d Zellen werden Eisschild (vorher %d)", int(ice.sum()),
              int((classes == CLASS_ID["EISSCHILD"]).sum()))
     classes[ice] = CLASS_ID["EISSCHILD"]
@@ -205,13 +211,15 @@ def build_shape(classes, land, old, rng):
     envelope = np.clip(ndimage.maximum_filter(old, size=9, mode=("nearest", "wrap")), HIGH_MIN_M, HIGH_MAX_M)
     envelope = ndimage.gaussian_filter(envelope, 4, mode=("nearest", "wrap"))
     segment = 1.0 - HIGH_SEGMENT * rw.smoothstep(0.5 + 0.6 * rw.fbm(shape, (25, 12), rng))
-    ridges = rw.normalized(rw.warp(rw.ridged(shape, (20, 10, 5, 2.5, 1.2), rng), rng, 40, 12), high > 0.5)
+    # Grate über das ganze Land gestreckt, nicht nur über die Gebirge: Sonst verschiebt ein neu gemaltes Gebirge die Grate
+    # aller anderen (T-157). Das Rauschen ist überall gleich verteilt, die Streckung bleibt praktisch dieselbe.
+    ridges = rw.normalized(rw.warp(rw.ridged(shape, (20, 10, 5, 2.5, 1.2), rng), rng, 40, 12), land)
     height += high ** 0.8 * np.maximum(envelope * segment - base, 0.0) * (HIGH_PROFILE + (1.0 - HIGH_PROFILE) * ridges ** 0.6)
 
     old_mountains = soft(classes == CLASS_ID["ALTGEBIRGE"], HIGH_SPREAD_PX)
     old_crest = OLD_M + OLD_SPREAD_M * rw.octave_noise(shape, 40, rng)
     old_ridges = rw.normalized(ndimage.gaussian_filter(rw.warp(rw.ridged(shape, (16, 8, 4, 2), rng), rng, 40, 10),
-                                                       1.0), old_mountains > 0.5)
+                                                       1.0), land)
     height += old_mountains * np.maximum(old_crest - base, 0.0) * (0.25 + 0.75 * old_ridges)
 
     ice = classes == CLASS_ID["EISSCHILD"]
